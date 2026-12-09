@@ -74,7 +74,17 @@ export async function chargerDonneesSite(siteId: string): Promise<DonneesSiteReu
     return lireLocal<DonneesSiteReunions>(`site_${siteId}`, DONNEES_VIDES)
   }
 
+  const client = pb
   const filtre = `siteId = "${siteId.replace(/"/g, '')}"`
+
+  const listerSure = async (collection: string, sort?: string) => {
+    try {
+      return await client.collection(collection).getFullList(sort ? { filter: filtre, sort } : { filter: filtre })
+    } catch (err) {
+      console.warn(`Lecture PocketBase ignorée (${collection}):`, err)
+      return []
+    }
+  }
 
   const [
     collabsRes,
@@ -86,14 +96,14 @@ export async function chargerDonneesSite(siteId: string): Promise<DonneesSiteReu
     permRes,
     consoRes,
   ] = await Promise.all([
-    pb.collection('colleagues').getFullList({ filter: filtre, sort: 'name' }),
-    pb.collection('meetings').getFullList({ filter: filtre, sort: '-date' }),
-    pb.collection('action_items').getFullList({ filter: filtre, sort: 'due_date' }),
-    pb.collection('pre_meeting_notes').getFullList({ filter: filtre, sort: '-created' }),
-    pb.collection('team_mood').getFullList({ filter: filtre, sort: '-created' }),
-    pb.collection('leave_requests').getFullList({ filter: filtre, sort: '-start_date' }),
-    pb.collection('weekly_schedules').getFullList({ filter: filtre, sort: '-week_start_date' }),
-    pb.collection('consumable_requests').getFullList({ filter: filtre, sort: '-created' }),
+    listerSure('colleagues', 'name'),
+    listerSure('meetings', '-date'),
+    listerSure('action_items', 'due_date'),
+    listerSure('pre_meeting_notes'),
+    listerSure('team_mood'),
+    listerSure('leave_requests', '-start_date'),
+    listerSure('weekly_schedules', '-week_start_date'),
+    listerSure('consumable_requests'),
   ])
 
   let audits: EntreeAudit[] = []

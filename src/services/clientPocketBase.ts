@@ -16,6 +16,26 @@ const URL_POCKETBASE =
 export const pocketbaseActif = Boolean(URL_POCKETBASE && URL_POCKETBASE.trim().length > 0)
 
 export const pb = pocketbaseActif ? new PocketBase(URL_POCKETBASE) : null
+if (pb) {
+  // Évite l'annulation automatique des requêtes parallèles lors des changements rapides d'onglet
+  pb.autoCancellation(false)
+}
+
+/** Restaure automatiquement la session PocketBase au rechargement de page (F5) */
+export function restaurerSessionPocketBase(siteIdFallback: string): UtilisateurSession | null {
+  if (!pb || !pb.authStore.isValid || !pb.authStore.record) return null
+  const record = pb.authStore.record
+  const estSuperAdmin = record.collectionName === '_superusers'
+  return {
+    id: record.id,
+    nom: estSuperAdmin ? 'Super Admin GT' : (record.name as string) || (record.email as string) || 'Utilisateur GT',
+    email: (record.email as string) || '',
+    fournisseurSSO: 'PocketBase',
+    siteId: estSuperAdmin ? siteIdFallback : (record.siteId as string) || siteIdFallback,
+    role: estSuperAdmin ? 'Super Admin' : (record.role as RoleUtilisateur) || "Chef d'équipe",
+    collaborateurId: (record.collaborateurId as string) || null,
+  }
+}
 
 /** Optionnel : client lecture seule vers l'instance PocketBase VGP (Passerelle conformité parc) */
 const URL_PASSERELLE_VGP = import.meta.env.VITE_VGP_POCKETBASE_URL as string | undefined

@@ -3,7 +3,7 @@ import { Toaster } from 'sonner'
 import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
 import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
 import { NavigationLaterale } from './composants/mise-en-page/NavigationLaterale'
-import { deconnecterPocketBase } from './services/clientPocketBase'
+import { deconnecterPocketBase, restaurerSessionPocketBase } from './services/clientPocketBase'
 import { obtenirPermissionsRole } from './services/permissionsRoles'
 import { chargerDonneesSite, type DonneesSiteReunions } from './services/serviceReunions'
 import type { OngletNavigation, Site, UtilisateurSession } from './types/reunions'
@@ -54,7 +54,9 @@ const DONNEES_INITIALES: DonneesSiteReunions = {
 
 export default function App() {
   const [sites, setSites] = useState<Site[]>(chargerSitesInitiaux)
-  const [session, setSession] = useState<UtilisateurSession | null>(null)
+  const [session, setSession] = useState<UtilisateurSession | null>(() =>
+    restaurerSessionPocketBase(INSTANCE_SIEGE.id),
+  )
   const [siteActifId, setSiteActifId] = useState<string>(INSTANCE_SIEGE.id)
   const [ongletActif, setOngletActif] = useState<OngletNavigation>('tableau_de_bord')
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false)
