@@ -1,68 +1,234 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Toaster } from 'sonner'
-import { queryClient } from './lib/queryClient'
-import { ROUTES } from './constants'
-import { AuthPage, AuthGuard } from './features/auth/AuthPage'
-import { ShellLayout } from './components/ShellLayout'
-import { DashboardPage } from './features/dashboard/DashboardPage'
-import { MeetingsPage } from './features/meetings/MeetingsPage'
-import { ActionsPage } from './features/actions/ActionsPage'
-import { ColleaguesPage } from './features/colleagues/ColleaguesPage'
-import { NotesPage } from './features/notes/NotesPage'
-import { ConsumablesPage } from './features/consumables/ConsumablesPage'
-import { VehiclesPage } from './features/vehicles/VehiclesPage'
-import { MoodPage } from './features/mood/MoodPage'
-import { SchedulePage } from './features/schedule/SchedulePage'
-import { LeavePage } from './features/leaves/LeavePage'
-import { AdminPage } from './features/admin/AdminPage'
+import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
+import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
+import { NavigationLaterale } from './composants/mise-en-page/NavigationLaterale'
+import { deconnecterPocketBase } from './services/clientPocketBase'
+import { obtenirPermissionsRole } from './services/permissionsRoles'
+import { chargerDonneesSite, type DonneesSiteReunions } from './services/serviceReunions'
+import type { OngletNavigation, Site, UtilisateurSession } from './types/reunions'
+import { VueActions } from './vues/VueActions'
+import { VueAdminSites } from './vues/VueAdminSites'
+import { VueConges } from './vues/VueConges'
+import { VueConsommables } from './vues/VueConsommables'
+import { VueEquipe } from './vues/VueEquipe'
+import { VueHumeur } from './vues/VueHumeur'
+import { VueNotes } from './vues/VueNotes'
+import { VuePlanning } from './vues/VuePlanning'
+import { VueReunions } from './vues/VueReunions'
+import { VueTableauDeBord } from './vues/VueTableauDeBord'
 
-import { AuthProvider } from './features/auth/useAuth'
+const INSTANCE_SIEGE: Site = {
+  id: 'siege-gt',
+  nom: 'GT Logistics — Siège (Instance Groupe)',
+  code: 'SIEGE',
+  filiale: 'Groupe GT',
+  ville: 'Siège',
+  actif: true,
+}
 
-import { ThemeProvider } from './components/ThemeProvider'
+function chargerSitesInitiaux(): Site[] {
+  try {
+    const brut = localStorage.getItem('gt_reunions_v3_sites')
+    if (brut) {
+      const parsed = JSON.parse(brut) as Site[]
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+  } catch {
+    // fallback siège
+  }
+  return [INSTANCE_SIEGE]
+}
+
+const DONNEES_INITIALES: DonneesSiteReunions = {
+  collaborateurs: [],
+  reunions: [],
+  actions: [],
+  notes: [],
+  humeurs: [],
+  conges: [],
+  permanences: [],
+  consommables: [],
+  audits: [],
+}
 
 export default function App() {
+  const [sites, setSites] = useState<Site[]>(chargerSitesInitiaux)
+  const [session, setSession] = useState<UtilisateurSession | null>(null)
+  const [siteActifId, setSiteActifId] = useState<string>(INSTANCE_SIEGE.id)
+  const [ongletActif, setOngletActif] = useState<OngletNavigation>('tableau_de_bord')
+  const [menuMobileOuvert, setMenuMobileOuvert] = useState(false)
+  const [donnees, setDonnees] = useState<DonneesSiteReunions>(DONNEES_INITIALES)
+
+  const permissions = useMemo(
+    () => (session ? obtenirPermissionsRole(session.role) : null),
+    [session],
+  )
+
+  const siteCourant = useMemo(
+    () => sites.find((s) => s.id === siteActifId) ?? sites[0] ?? INSTANCE_SIEGE,
+    [sites, siteActifId],
+  )
+
+  const ajouterSite = (nouveauSite: Site) => {
+    setSites((prev) => {
+      const maj = [...prev, nouveauSite]
+      localStorage.setItem('gt_reunions_v3_sites', JSON.stringify(maj))
+      return maj
+    })
+  }
+
+  const rafraichirDonnees = useCallback(async () => {
+    if (!session) return
+    const res = await chargerDonneesSite(siteActifId)
+    setDonnees(res)
+  }, [session, siteActifId])
+
+  useEffect(() => {
+    void rafraichirDonnees()
+  }, [rafraichirDonnees])
+
+  const badges = useMemo<Partial<Record<OngletNavigation, number>>>(() => {
+    const actionsOuvertes = donnees.actions.filter(
+      (a) => a.statut === 'pending' || a.statut === 'in_progress',
+    ).length
+    const congesEnAttente = donnees.conges.filter((c) => c.statut === 'pending').length
+    const consoEnAttente = donnees.consommables.filter((c) => c.statut === 'pending').length
+    return {
+      actions: actionsOuvertes,
+      conges: congesEnAttente,
+      consommables: consoEnAttente,
+    }
+  }, [donnees])
+
+  const gererConnexion = (nouvelleSession: UtilisateurSession) => {
+    setSession(nouvelleSession)
+    setSiteActifId(nouvelleSession.siteId || INSTANCE_SIEGE.id)
+    setOngletActif('tableau_de_bord')
+  }
+
+  const gererDeconnexion = () => {
+    deconnecterPocketBase()
+    setSession(null)
+    setDonnees(DONNEES_INITIALES)
+  }
+
+  if (!session || !permissions) {
+    return (
+      <>
+        <EcranConnexionSSO sites={sites} onConnexionReussie={gererConnexion} />
+        <Toaster position="bottom-right" />
+      </>
+    )
+  }
+
   return (
-    <ThemeProvider defaultTheme="dark">
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <Routes>
-              <Route path={ROUTES.LOGIN} element={<AuthPage />} />
-            <Route
-              element={
-                <AuthGuard>
-                  <ShellLayout />
-                </AuthGuard>
-              }
-            >
-              <Route path={ROUTES.DASHBOARD}    element={<DashboardPage />} />
-              <Route path={ROUTES.MEETINGS}     element={<MeetingsPage />} />
-              <Route path={ROUTES.ACTIONS}      element={<ActionsPage />} />
-              <Route path={ROUTES.COLLEAGUES}   element={<ColleaguesPage />} />
-              <Route path={ROUTES.NOTES}        element={<NotesPage />} />
-              <Route path={ROUTES.CONSUMABLES}  element={<ConsumablesPage />} />
-              <Route path={ROUTES.VEHICLES}     element={<VehiclesPage />} />
-              <Route path={ROUTES.MOOD}         element={<MoodPage />} />
-              <Route path={ROUTES.SCHEDULE}     element={<SchedulePage />} />
-              <Route path={ROUTES.LEAVES}       element={<LeavePage />} />
-              <Route path={ROUTES.ADMIN}        element={<AdminPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-        <Toaster
-          theme="dark"
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              background: 'var(--color-bg-card)',
-              border: '1px solid var(--color-border)',
-              color: 'var(--color-text-main)',
-            },
-          }}
+    <div className="flex min-h-screen bg-[#F2F4F7] text-[#223A66]">
+      <NavigationLaterale
+        ongletActif={ongletActif}
+        ongletsAutorises={permissions.ongletsAutorises}
+        ouvertMobile={menuMobileOuvert}
+        onSelectionner={setOngletActif}
+        onFermerMobile={() => setMenuMobileOuvert(false)}
+        badges={badges}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <EnTeteSite
+          session={session}
+          sites={sites}
+          siteActifId={siteActifId}
+          peutChangerSite={permissions.peutVoirToutesFiliales}
+          onChangerSite={setSiteActifId}
+          onDeconnexion={gererDeconnexion}
+          onToggleMenuMobile={() => setMenuMobileOuvert((v) => !v)}
         />
-        </AuthProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">
+          {ongletActif === 'tableau_de_bord' && (
+            <VueTableauDeBord
+              session={session}
+              site={siteCourant}
+              donnees={donnees}
+              onNaviguer={setOngletActif}
+            />
+          )}
+          {ongletActif === 'reunions' && (
+            <VueReunions
+              session={session}
+              siteId={siteActifId}
+              reunions={donnees.reunions}
+              collaborateurs={donnees.collaborateurs}
+              peutAnimer={permissions.peutAnimerReunion}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'actions' && (
+            <VueActions
+              siteId={siteActifId}
+              actions={donnees.actions}
+              collaborateurs={donnees.collaborateurs}
+              peutEditer={permissions.peutAnimerReunion}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'notes' && (
+            <VueNotes
+              session={session}
+              siteId={siteActifId}
+              notes={donnees.notes}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'humeur' && (
+            <VueHumeur
+              session={session}
+              siteId={siteActifId}
+              humeurs={donnees.humeurs}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'equipe' && (
+            <VueEquipe
+              siteId={siteActifId}
+              collaborateurs={donnees.collaborateurs}
+              peutEditer={permissions.peutAnimerReunion}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'conges' && (
+            <VueConges
+              siteId={siteActifId}
+              conges={donnees.conges}
+              collaborateurs={donnees.collaborateurs}
+              peutValider={permissions.peutValiderConges}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'planning' && (
+            <VuePlanning
+              siteId={siteActifId}
+              permanences={donnees.permanences}
+              collaborateurs={donnees.collaborateurs}
+              peutEditer={permissions.peutAnimerReunion}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'consommables' && (
+            <VueConsommables
+              siteId={siteActifId}
+              consommables={donnees.consommables}
+              collaborateurs={donnees.collaborateurs}
+              peutTraiter={permissions.peutAnimerReunion}
+              onRafraichir={rafraichirDonnees}
+            />
+          )}
+          {ongletActif === 'admin_sites' && (
+            <VueAdminSites sites={sites} audits={donnees.audits} onAjouterSite={ajouterSite} />
+          )}
+        </main>
+      </div>
+      <Toaster position="bottom-right" />
+    </div>
   )
 }

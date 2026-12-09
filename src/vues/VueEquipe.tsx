@@ -1,0 +1,216 @@
+import { useState, type FormEvent } from 'react'
+import { Link2, Plus, UserCheck, UserX } from 'lucide-react'
+import { toast } from 'sonner'
+import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
+import {
+  basculerActifCollaborateur,
+  creerCollaborateur,
+  rattacherCollaborateur365,
+} from '../services/serviceReunions'
+import type { Collaborateur } from '../types/reunions'
+
+interface VueEquipeProps {
+  siteId: string
+  collaborateurs: Collaborateur[]
+  peutEditer: boolean
+  onRafraichir: () => Promise<void>
+}
+
+export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: VueEquipeProps) {
+  const [nom, setNom] = useState('')
+  const [poste, setPoste] = useState('')
+  const [email, setEmail] = useState('')
+  const [managerId, setManagerId] = useState('')
+  const [chefEquipeId, setChefEquipeId] = useState('')
+
+  const gererAjout = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!nom.trim() || !poste.trim()) return
+    await creerCollaborateur(siteId, {
+      nom: nom.trim(),
+      poste: poste.trim(),
+      email: email.trim() || undefined,
+      statutLicence365: email.trim() ? 'en_attente_365' : 'hors_365',
+      managerId: managerId || null,
+      chefEquipeId: chefEquipeId || null,
+    })
+    toast.success(
+      email.trim()
+        ? 'Collaborateur ajouté (en attente de synchro 365)'
+        : 'Collaborateur ajouté (hors licence 365)',
+    )
+    setNom('')
+    setPoste('')
+    setEmail('')
+    setManagerId('')
+    setChefEquipeId('')
+    await onRafraichir()
+  }
+
+  const gererRattachement365 = async (c: Collaborateur) => {
+    const mail365 = window.prompt(
+      `Adresse Microsoft 365 attribuée à ${c.nom} :`,
+      c.email ?? `${c.nom.toLowerCase().replace(/\s+/g, '.')}@gt-logistics.fr`,
+    )
+    if (!mail365 || !mail365.trim()) return
+    await rattacherCollaborateur365(siteId, c.id, {
+      email: mail365.trim(),
+      managerId: c.managerId ?? null,
+      chefEquipeId: c.chefEquipeId ?? null,
+    })
+    toast.success(`${c.nom} rattaché à Microsoft 365 sans perte d'historique`)
+    await onRafraichir()
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-bold text-[#223A66]">Équipe &amp; Hiérarchie (Hybride 365)</h1>
+        <p className="text-xs text-[#5D6F8F]">
+          Intégrez les nouveaux arrivants même sans licence Microsoft 365, puis rattachez-les
+          automatiquement dès attribution de leur compte groupe.
+        </p>
+      </div>
+
+      {peutEditer && (
+        <form
+          onSubmit={gererAjout}
+          className="space-y-3 rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
+        >
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            <input
+              required
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              placeholder="Nom Prénom *"
+              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
+            />
+            <input
+              required
+              value={poste}
+              onChange={(e) => setPoste(e.target.value)}
+              placeholder="Poste * (ex. Cariste, Chef d'équipe...)"
+              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
+            />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email 365 (optionnel si pas encore de licence)"
+              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            <select
+              value={managerId}
+              onChange={(e) => setManagerId(e.target.value)}
+              className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
+            >
+              <option value="">Manager (optionnel)...</option>
+              {collaborateurs.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Manager : {c.nom}
+                </option>
+              ))}
+            </select>
+            <select
+              value={chefEquipeId}
+              onChange={(e) => setChefEquipeId(e.target.value)}
+              className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
+            >
+              <option value="">Chef d&apos;équipe (optionnel)...</option>
+              {collaborateurs.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Chef d&apos;équipe : {c.nom}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B82F29] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8D001A]"
+            >
+              <Plus className="h-4 w-4" />
+              Intégrer le collaborateur
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {collaborateurs.map((c) => {
+          const manager = collaborateurs.find((x) => x.id === c.managerId)
+          const chef = collaborateurs.find((x) => x.id === c.chefEquipeId)
+          return (
+            <div
+              key={c.id}
+              className="flex flex-col justify-between gap-3 rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[#223A66]">{c.nom}</p>
+                    <p className="text-xs text-[#5D6F8F]">{c.poste}</p>
+                    {c.email && <p className="text-[11px] text-[#5D6F8F]">{c.email}</p>}
+                  </div>
+                  {peutEditer && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await basculerActifCollaborateur(siteId, c.id, !c.actif)
+                        await onRafraichir()
+                      }}
+                      title={c.actif ? 'Désactiver' : 'Réactiver'}
+                      className="rounded-lg border border-[#D3D8E0] p-1.5 text-[#5D6F8F] hover:text-[#223A66]"
+                    >
+                      {c.actif ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <BadgeAlerte
+                    niveau={
+                      c.statutLicence365 === 'synchronise_365'
+                        ? 'conforme'
+                        : c.statutLicence365 === 'en_attente_365'
+                          ? 'info'
+                          : 'attention'
+                    }
+                    libelle={
+                      c.statutLicence365 === 'synchronise_365'
+                        ? 'Synchronisé 365'
+                        : c.statutLicence365 === 'en_attente_365'
+                          ? 'En attente 365'
+                          : 'Hors licence 365'
+                    }
+                    compact
+                  />
+                </div>
+
+                {(manager || chef) && (
+                  <p className="mt-2 text-[11px] text-[#5D6F8F]">
+                    {manager && <span>Manager : <strong>{manager.nom}</strong></span>}
+                    {manager && chef && ' · '}
+                    {chef && <span>Chef : <strong>{chef.nom}</strong></span>}
+                  </p>
+                )}
+              </div>
+
+              {peutEditer && c.statutLicence365 !== 'synchronise_365' && (
+                <button
+                  type="button"
+                  onClick={() => gererRattachement365(c)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#223A66]/30 bg-[#223A66]/5 px-3 py-1.5 text-xs font-semibold text-[#223A66] hover:bg-[#223A66] hover:text-white"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  Rattacher un compte 365
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

@@ -1,189 +1,45 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-@layer base {
-  :root {
-    --background: #ffffff;
-    --foreground: #09090b;
-
-    --card: #ffffff;
-    --card-foreground: #09090b;
-
-    --popover: #ffffff;
-    --popover-foreground: #09090b;
-
-    --primary: #18181b;
-    --primary-foreground: #fafafa;
-
-    --secondary: #f4f4f5;
-    --secondary-foreground: #18181b;
-
-    --muted: #f4f4f5;
-    --muted-foreground: #71717a;
-
-    --accent: #f4f4f5;
-    --accent-foreground: #18181b;
-
-    --destructive: #ef4444;
-    --destructive-foreground: #fafafa;
-
-    --border: #e4e4e7;
-    --input: #e4e4e7;
-    --ring: #18181b;
-
-    --brand: #10b981;
-    --brand-foreground: #ffffff;
-
-    --radius: 0.75rem;
-
-    /* Old variables mapping */
-    --color-bg-app: var(--background);
-    --color-bg-sidebar: var(--card);
-    --color-bg-card: var(--card);
-    --color-bg-input: var(--input);
-    --color-border: var(--border);
-    --color-border2: var(--muted);
-    
-    --color-brand: var(--brand);
-    --color-brand-glow: rgba(16, 185, 129, 0.2);
-    --color-brand-faded: rgba(16, 185, 129, 0.1);
-    --color-text-main: var(--foreground);
-    --color-text-muted: var(--muted-foreground);
-    --color-text-faded: #a1a1aa;
-    --color-text-chart: #71717a;
-  }
-
-  .dark {
-    --background: #09090b;
-    --foreground: #fafafa;
-
-    --card: #141417;
-    --card-foreground: #fafafa;
-
-    --popover: #09090b;
-    --popover-foreground: #fafafa;
-
-    --primary: #fafafa;
-    --primary-foreground: #18181b;
-
-    --secondary: #27272a;
-    --secondary-foreground: #fafafa;
-
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-
-    --accent: #27272a;
-    --accent-foreground: #fafafa;
-
-    --destructive: #7f1d1d;
-    --destructive-foreground: #fafafa;
-
-    --border: #27272a;
-    --input: #27272a;
-    --ring: #d4d4d8;
-
-    --brand: #10b981;
-    --brand-foreground: #09090b;
-
-    /* Old variables mapping */
-    --color-bg-app: var(--background);
-    --color-bg-sidebar: #0f0f12;
-    --color-bg-card: var(--card);
-    --color-bg-input: var(--input);
-    --color-border: var(--border);
-    --color-border2: #3f3f46;
-
-    --color-brand: var(--brand);
-    --color-brand-glow: rgba(16, 185, 129, 0.2);
-    --color-brand-faded: rgba(16, 185, 129, 0.1);
-    --color-text-main: var(--foreground);
-    --color-text-muted: var(--muted-foreground);
-    --color-text-faded: #71717a;
-    --color-text-chart: #a1a1aa;
-  }
+/**
+ * Charte graphique officielle GT Logistics (Socle unifié VGP & Suite Métier GT)
+ * - Bleu Marine principal : #223A66
+ * - Rouge GT institutionnel : #B82F29 (accent : #C02E26 / foncé : #8D001A)
+ * - Bleu Ardoise secondaire : #5D6F8F
+ * - Bordures : #D3D8E0 / #E0E5EA
+ * - Surfaces claires : #F2F4F7 / #E9E9E9 / #FFFFFF
+ * - Police principale : Tahoma, sans-serif
+ */
+@theme {
+  --color-gt-bleu: #223A66;
+  --color-gt-bleu-clair: #5D6F8F;
+  --color-gt-rouge: #B82F29;
+  --color-gt-rouge-vif: #C02E26;
+  --color-gt-rouge-fonce: #8D001A;
+  --color-gt-bordure: #D3D8E0;
+  --color-gt-fond: #F2F4F7;
+  --font-sans: "Tahoma", "Geneva", "Verdana", sans-serif;
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
+  html,
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-family: "Tahoma", "Geneva", "Verdana", sans-serif;
+    background-color: #F2F4F7;
+    color: #223A66;
   }
-  
+
   ::-webkit-scrollbar {
-    @apply w-1.5 h-1.5;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-transparent;
+    background: #E9E9E9;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-muted rounded-full hover:bg-muted-foreground transition-colors;
+    background: #5D6F8F;
+    border-radius: 4px;
   }
-}
-
-@layer components {
-  .glass-card {
-    @apply bg-card backdrop-blur-xl border border-border rounded-2xl shadow-sm;
-  }
-
-  .input {
-    @apply w-full bg-input border border-border rounded-xl px-4 py-3 text-sm text-foreground outline-none transition-all focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-muted;
-  }
-
-  .btn-primary {
-    @apply bg-brand text-brand-foreground rounded-xl px-6 py-3 text-sm font-semibold transition-all shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:pointer-events-none;
-  }
-
-  /* React Grid Layout Overrides */
-  .react-grid-layout {
-    @apply relative transition-[height] duration-300 ease-in-out;
-  }
-  .react-grid-item {
-    @apply transition-all duration-300 ease-in-out;
-  }
-  .react-grid-item.cssTransforms {
-    @apply transition-transform duration-300 ease-in-out;
-  }
-  .react-grid-item.resizing {
-    @apply z-50 opacity-90;
-  }
-  .react-grid-item.react-draggable-dragging {
-    @apply z-50 opacity-90 shadow-2xl;
-  }
-
-  /* Kanban Styles */
-  .kanban-grid {
-    @apply grid grid-cols-1 md:grid-cols-4 gap-4 h-full p-4 overflow-x-auto;
-  }
-  
-  .action-card-modern {
-    @apply bg-card border border-border rounded-xl p-3 transition-all duration-200 shadow-sm hover:-translate-y-0.5 hover:shadow-md;
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-@media (max-width: 768px) {
-  .react-grid-layout {
-    display: flex !important;
-    flex-direction: column !important;
-    height: auto !important;
-  }
-  .react-grid-item {
-    position: relative !important;
-    transform: none !important;
-    left: 0 !important;
-    top: auto !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 280px !important;
-    margin-bottom: 16px !important;
+  ::-webkit-scrollbar-thumb:hover {
+    background: #223A66;
   }
 }

@@ -1,0 +1,285 @@
+[
+  {
+    "name": "sites",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.role = \"Super Admin\"",
+    "updateRule": "@request.auth.role = \"Super Admin\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\"",
+    "fields": [
+      { "name": "nom", "type": "text", "required": true },
+      { "name": "code", "type": "text", "required": true },
+      { "name": "filiale", "type": "text", "required": true },
+      { "name": "ville", "type": "text" },
+      { "name": "actif", "type": "bool" }
+    ]
+  },
+  {
+    "name": "colleagues",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "name", "type": "text", "required": true },
+      { "name": "post", "type": "text", "required": true },
+      { "name": "is_active", "type": "bool" },
+      { "name": "inactive_since", "type": "text" },
+      { "name": "inactive_reason", "type": "text" },
+      { "name": "hire_date", "type": "text" },
+      { "name": "birth_date", "type": "text" },
+      { "name": "phone", "type": "text" },
+      { "name": "email", "type": "email" },
+      { "name": "contract_type", "type": "text" },
+      { "name": "avatar_color", "type": "text" },
+      { "name": "notes", "type": "text" },
+      { "name": "statut_licence_365", "type": "text" },
+      { "name": "microsoft_object_id", "type": "text" },
+      { "name": "manager_id", "type": "text" },
+      { "name": "chef_equipe_id", "type": "text" },
+      { "name": "derniere_synchro_365", "type": "text" }
+    ]
+  },
+  {
+    "name": "meetings",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "title", "type": "text", "required": true },
+      { "name": "format", "type": "text" },
+      { "name": "description", "type": "text" },
+      { "name": "date", "type": "text", "required": true },
+      { "name": "colleagues_ids", "type": "json" },
+      { "name": "successes", "type": "json" },
+      { "name": "failures", "type": "json" },
+      { "name": "sensitive_points", "type": "json" },
+      { "name": "relational_points", "type": "json" },
+      { "name": "sse", "type": "json" },
+      { "name": "improvements", "type": "json" },
+      { "name": "created_by_user_id", "type": "text" }
+    ]
+  },
+  {
+    "name": "cr_items",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "meeting_id", "type": "text", "required": true },
+      { "name": "category", "type": "text", "required": true },
+      { "name": "content", "type": "text", "required": true },
+      { "name": "attributed_to", "type": "text" },
+      { "name": "order_index", "type": "number" }
+    ]
+  },
+  {
+    "name": "agenda_items",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "meeting_id", "type": "text", "required": true },
+      { "name": "title", "type": "text", "required": true },
+      { "name": "description", "type": "text" },
+      { "name": "estimated_duration_minutes", "type": "number" },
+      { "name": "responsible_colleague_id", "type": "text" },
+      { "name": "order", "type": "number" },
+      { "name": "status", "type": "text" },
+      { "name": "notes", "type": "text" }
+    ]
+  },
+  {
+    "name": "action_items",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "meeting_id", "type": "text" },
+      { "name": "description", "type": "text", "required": true },
+      { "name": "assigned_to_colleague_id", "type": "text" },
+      { "name": "due_date", "type": "text" },
+      { "name": "status", "type": "text", "required": true }
+    ]
+  },
+  {
+    "name": "pre_meeting_notes",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\")",
+    "deleteRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\")",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "user_id", "type": "text" },
+      { "name": "title", "type": "text", "required": true },
+      { "name": "content", "type": "text" },
+      { "name": "for_meeting_date", "type": "text" },
+      { "name": "is_archived", "type": "bool" },
+      { "name": "tags", "type": "json" },
+      { "name": "attachments", "type": "json" }
+    ]
+  },
+  {
+    "name": "team_mood",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\")",
+    "deleteRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\")",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "user_id", "type": "text" },
+      { "name": "mood_score", "type": "number", "required": true },
+      { "name": "comment", "type": "text" }
+    ]
+  },
+  {
+    "name": "consumable_requests",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "user_id", "type": "text" },
+      { "name": "item_name", "type": "text", "required": true },
+      { "name": "details", "type": "text" },
+      { "name": "quantity", "type": "number", "required": true },
+      { "name": "requested_by_colleague_id", "type": "text" },
+      { "name": "status", "type": "text", "required": true }
+    ]
+  },
+  {
+    "name": "weekly_schedules",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "user_id", "type": "text" },
+      { "name": "week_start_date", "type": "text", "required": true },
+      { "name": "in_charge_colleague_id", "type": "text" },
+      { "name": "notes", "type": "text" }
+    ]
+  },
+  {
+    "name": "leave_requests",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\" || @request.auth.role = \"Manager de site\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "colleague_id", "type": "text", "required": true },
+      { "name": "created_by_user_id", "type": "text" },
+      { "name": "leave_type", "type": "text", "required": true },
+      { "name": "start_date", "type": "text", "required": true },
+      { "name": "end_date", "type": "text", "required": true },
+      { "name": "is_half_day", "type": "bool" },
+      { "name": "half_day_period", "type": "text" },
+      { "name": "start_time", "type": "text" },
+      { "name": "end_time", "type": "text" },
+      { "name": "duration_days", "type": "number" },
+      { "name": "status", "type": "text", "required": true },
+      { "name": "has_document", "type": "bool" },
+      { "name": "document_url", "type": "text" },
+      { "name": "reason", "type": "text" },
+      { "name": "rejection_reason", "type": "text" },
+      { "name": "approved_by_user_id", "type": "text" },
+      { "name": "approved_at", "type": "text" }
+    ]
+  },
+  {
+    "name": "leave_balances",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "updateRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\"",
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "legacy_id", "type": "text" },
+      { "name": "colleague_id", "type": "text", "required": true },
+      { "name": "year", "type": "number", "required": true },
+      { "name": "cp_total", "type": "number" },
+      { "name": "cp_taken", "type": "number" },
+      { "name": "cp_pending", "type": "number" },
+      { "name": "rtt_total", "type": "number" },
+      { "name": "rtt_taken", "type": "number" },
+      { "name": "css_taken", "type": "number" },
+      { "name": "notes", "type": "text" }
+    ]
+  },
+  {
+    "name": "public_holidays",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.role = \"Super Admin\"",
+    "updateRule": "@request.auth.role = \"Super Admin\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\"",
+    "fields": [
+      { "name": "legacy_id", "type": "text" },
+      { "name": "date", "type": "text", "required": true },
+      { "name": "label", "type": "text", "required": true }
+    ]
+  },
+  {
+    "name": "audit_logs",
+    "type": "base",
+    "listRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\"",
+    "viewRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\"",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      { "name": "siteId", "type": "text", "required": true },
+      { "name": "utilisateur", "type": "text", "required": true },
+      { "name": "role", "type": "text", "required": true },
+      { "name": "action", "type": "text", "required": true },
+      { "name": "cible", "type": "text", "required": true },
+      { "name": "horodatage", "type": "text", "required": true }
+    ]
+  }
+]
