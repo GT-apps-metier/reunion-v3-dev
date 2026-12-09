@@ -4,3 +4,7 @@ dist
 .env.local
 .DS_Store
 *.log
+
+pocketbase/pb_data/
+pocketbase/pocketbase.exe
+pocketbase/pb_public/
