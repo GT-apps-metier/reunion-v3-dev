@@ -1,4 +1,4 @@
-import { Building2, LogOut, Menu, Wifi, WifiOff } from 'lucide-react'
+import { Building2, LogOut, Menu } from 'lucide-react'
 import { pocketbaseActif } from '../../services/clientPocketBase'
 import type { Site, UtilisateurSession } from '../../types/reunions'
 
@@ -60,21 +60,26 @@ export function EnTeteSite({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <span
-          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold sm:inline-flex ${
+          title={
             pocketbaseActif
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-              : 'border-amber-300 bg-amber-50 text-amber-800'
-          }`}
+              ? 'Serveur de données connecté (temps réel)'
+              : 'Mode local (hors serveur)'
+          }
+          className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-1 text-[11px] font-semibold text-[#5D6F8F] sm:inline-flex"
         >
-          {pocketbaseActif ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-          {pocketbaseActif ? 'PocketBase connecté' : 'Mode local'}
+          <span
+            className={`h-2 w-2 rounded-full ${
+              pocketbaseActif ? 'bg-emerald-500' : 'bg-amber-500'
+            }`}
+          />
+          {pocketbaseActif ? 'En ligne' : 'Local'}
         </span>
 
-        <div className="hidden text-right sm:block">
-          <p className="text-xs font-bold text-[#223A66]">{session.nom}</p>
-          <p className="text-[11px] text-[#5D6F8F]">{session.role}</p>
+        <div className="hidden whitespace-nowrap text-right sm:block">
+          <p className="text-xs font-bold leading-tight text-[#223A66]">{session.nom}</p>
+          <p className="text-[11px] leading-tight text-[#5D6F8F]">{session.role}</p>
         </div>
 
         <button
