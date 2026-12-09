@@ -40,8 +40,11 @@ export function VueConsommables({
   const [filtre, setFiltre] = useState<'tous' | StatutConsommable>('tous')
   const [recherche, setRecherche] = useState('')
   const [article, setArticle] = useState('')
+  const [demandeurId, setDemandeurId] = useState('')
   const [quantite, setQuantite] = useState(1)
   const [details, setDetails] = useState('')
+
+  const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])
 
   const enAttente = consommables.filter((c) => c.statut === 'pending')
   const commandes = consommables.filter((c) => c.statut === 'ordered')
@@ -73,13 +76,14 @@ export function VueConsommables({
     e.preventDefault()
     if (!article.trim()) return
     await creerConsommable(siteId, {
-      demandeurId: collaborateurs.find((c) => c.actif)?.id ?? null,
+      demandeurId: demandeurId || null,
       article: article.trim(),
       details: details.trim(),
       quantite,
     })
     toast.success('Besoin terrain enregistré')
     setArticle('')
+    setDemandeurId('')
     setDetails('')
     setQuantite(1)
     await onRafraichir()
@@ -170,20 +174,32 @@ export function VueConsommables({
             value={article}
             onChange={(e) => setArticle(e.target.value)}
             placeholder="Article (ex. Film étirable, Gants EPI, Étiquettes...)"
-            className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66] md:col-span-5"
+            className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66] md:col-span-4"
           />
+          <select
+            value={demandeurId}
+            onChange={(e) => setDemandeurId(e.target.value)}
+            className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66] md:col-span-3"
+          >
+            <option value="">Demandé par / Pour...</option>
+            {actifs.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nom}
+              </option>
+            ))}
+          </select>
           <input
             type="number"
             min={1}
             value={quantite}
             onChange={(e) => setQuantite(Math.max(1, Number(e.target.value)))}
-            className="rounded-lg border border-[#D3D8E0] px-2.5 py-2 text-sm text-[#223A66] md:col-span-2"
+            className="rounded-lg border border-[#D3D8E0] px-2.5 py-2 text-sm text-[#223A66] md:col-span-1"
           />
           <input
             value={details}
             onChange={(e) => setDetails(e.target.value)}
-            placeholder="Précisions (taille, référence, urgence...)"
-            className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66] md:col-span-3"
+            placeholder="Précisions..."
+            className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66] md:col-span-2"
           />
           <button
             type="submit"
@@ -245,41 +261,46 @@ export function VueConsommables({
 
       {/* Liste */}
       <div className="space-y-2">
-        {visibles.map((c) => (
-          <div
-            key={c.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
-          >
-            <div className="flex items-center gap-3">
-              <span className="rounded-xl bg-[#223A66]/10 p-2 text-[#223A66]">
-                <Package className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-bold text-[#223A66]">
-                    {c.article} <span className="text-[#B82F29]">×{c.quantite}</span>
+        {visibles.map((c) => {
+          const demandeur = collaborateurs.find((x) => x.id === c.demandeurId)
+          return (
+            <div
+              key={c.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
+            >
+              <div className="flex items-center gap-3">
+                <span className="rounded-xl bg-[#223A66]/10 p-2 text-[#223A66]">
+                  <Package className="h-4 w-4" />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-bold text-[#223A66]">
+                      {c.article} <span className="text-[#B82F29]">×{c.quantite}</span>
+                    </p>
+                    <BadgeAlerte
+                      niveau={
+                        c.statut === 'delivered'
+                          ? 'conforme'
+                          : c.statut === 'ordered'
+                            ? 'attention'
+                            : 'critique'
+                      }
+                      libelle={
+                        c.statut === 'delivered'
+                          ? 'Livré'
+                          : c.statut === 'ordered'
+                            ? 'Commandé'
+                            : 'À commander'
+                      }
+                      compact
+                    />
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#5D6F8F]">
+                    Demandé par : <strong className="text-[#223A66]">{demandeur?.nom ?? 'Équipe'}</strong>
+                    {c.details ? ` · ${c.details}` : ''}
                   </p>
-                  <BadgeAlerte
-                    niveau={
-                      c.statut === 'delivered'
-                        ? 'conforme'
-                        : c.statut === 'ordered'
-                          ? 'attention'
-                          : 'critique'
-                    }
-                    libelle={
-                      c.statut === 'delivered'
-                        ? 'Livré'
-                        : c.statut === 'ordered'
-                          ? 'Commandé'
-                          : 'À commander'
-                    }
-                    compact
-                  />
                 </div>
-                {c.details && <p className="mt-0.5 text-xs text-[#5D6F8F]">{c.details}</p>}
               </div>
-            </div>
 
             {peutTraiter && (
               <div className="flex items-center gap-2">
@@ -313,8 +334,9 @@ export function VueConsommables({
                 )}
               </div>
             )}
-          </div>
-        ))}
+            </div>
+          )
+        })}
       </div>
     </div>
   )
