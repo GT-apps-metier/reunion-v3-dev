@@ -212,6 +212,7 @@ export default function App() {
               siteId={siteActifId}
               permanences={donnees.permanences}
               collaborateurs={donnees.collaborateurs}
+              conges={donnees.conges}
               peutEditer={permissions.peutAnimerReunion}
               onRafraichir={rafraichirDonnees}
             />

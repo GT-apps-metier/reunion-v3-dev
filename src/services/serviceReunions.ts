@@ -203,6 +203,11 @@ export async function chargerDonneesSite(siteId: string): Promise<DonneesSiteReu
       siteId: String(r.siteId ?? siteId),
       semaineDebut: String(r.week_start_date ?? ''),
       responsableId: r.in_charge_colleague_id ? String(r.in_charge_colleague_id) : null,
+      themeSse: String(r.theme_sse ?? ''),
+      statutRituel: r.statut_rituel === 'anime' ? 'anime' : 'a_animer',
+      absentsIds: Array.isArray(r.absents_ids) ? (r.absents_ids as string[]) : [],
+      supportPdf: r.support_pdf ? String(r.support_pdf) : null,
+      supportPdfUrl: r.support_pdf ? client.files.getURL(r, String(r.support_pdf)) : null,
       notes: String(r.notes ?? ''),
     })),
     consommables: consoRes.map((r) => ({
@@ -508,20 +513,89 @@ export async function majStatutConge(siteId: string, id: string, statut: StatutC
 
 export async function creerPermanence(
   siteId: string,
-  payload: { semaineDebut: string; responsableId: string | null; notes: string },
+  payload: {
+    semaineDebut: string
+    responsableId: string | null
+    themeSse: string
+    notes: string
+    fichierPdf?: File | null
+  },
 ): Promise<PermanenceHebdo> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('weekly_schedules').create({
+    const fd = new FormData()
+    fd.append('siteId', siteId)
+    fd.append('week_start_date', payload.semaineDebut)
+    fd.append('in_charge_colleague_id', payload.responsableId ?? '')
+    fd.append('theme_sse', payload.themeSse)
+    fd.append('statut_rituel', 'a_animer')
+    fd.append('absents_ids', JSON.stringify([]))
+    fd.append('notes', payload.notes)
+    if (payload.fichierPdf) fd.append('support_pdf', payload.fichierPdf)
+
+    const rec = await pb.collection('weekly_schedules').create(fd)
+    const pdfName = rec.support_pdf ? String(rec.support_pdf) : null
+    return {
+      id: rec.id,
       siteId,
-      week_start_date: payload.semaineDebut,
-      in_charge_colleague_id: payload.responsableId ?? '',
+      semaineDebut: payload.semaineDebut,
+      responsableId: payload.responsableId,
+      themeSse: payload.themeSse,
+      statutRituel: 'a_animer',
+      absentsIds: [],
+      supportPdf: pdfName,
+      supportPdfUrl: pdfName ? pb.files.getURL(rec, pdfName) : null,
       notes: payload.notes,
-    })
-    return { ...payload, id: rec.id, siteId }
+    }
   }
-  const cree: PermanenceHebdo = { ...payload, id: nouvelId(), siteId }
+  const cree: PermanenceHebdo = {
+    id: nouvelId(),
+    siteId,
+    semaineDebut: payload.semaineDebut,
+    responsableId: payload.responsableId,
+    themeSse: payload.themeSse,
+    statutRituel: 'a_animer',
+    absentsIds: [],
+    supportPdf: payload.fichierPdf?.name ?? null,
+    supportPdfUrl: payload.fichierPdf ? URL.createObjectURL(payload.fichierPdf) : null,
+    notes: payload.notes,
+  }
   sauvegarderLocal(siteId, (d) => ({ ...d, permanences: [cree, ...d.permanences] }))
   return cree
+}
+
+export async function majRituelSse(
+  siteId: string,
+  id: string,
+  payload: {
+    statutRituel?: 'a_animer' | 'anime'
+    absentsIds?: string[]
+    fichierPdf?: File | null
+  },
+): Promise<void> {
+  if (pocketbaseActif && pb) {
+    const fd = new FormData()
+    if (payload.statutRituel) fd.append('statut_rituel', payload.statutRituel)
+    if (payload.absentsIds) fd.append('absents_ids', JSON.stringify(payload.absentsIds))
+    if (payload.fichierPdf) fd.append('support_pdf', payload.fichierPdf)
+    await pb.collection('weekly_schedules').update(id, fd)
+    return
+  }
+  sauvegarderLocal(siteId, (d) => ({
+    ...d,
+    permanences: d.permanences.map((p) =>
+      p.id === id
+        ? {
+            ...p,
+            statutRituel: payload.statutRituel ?? p.statutRituel,
+            absentsIds: payload.absentsIds ?? p.absentsIds,
+            supportPdf: payload.fichierPdf ? payload.fichierPdf.name : p.supportPdf,
+            supportPdfUrl: payload.fichierPdf
+              ? URL.createObjectURL(payload.fichierPdf)
+              : p.supportPdfUrl,
+          }
+        : p,
+    ),
+  }))
 }
 
 export async function creerConsommable(

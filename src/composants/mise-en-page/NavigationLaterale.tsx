@@ -36,7 +36,7 @@ const ITEMS_NAVIGATION: {
   { id: 'humeur', libelle: 'Baromètre humeur', icone: Smile },
   { id: 'equipe', libelle: 'Équipe', icone: Users },
   { id: 'conges', libelle: 'Congés & Absences', icone: CalendarDays },
-  { id: 'planning', libelle: 'Planning & Permanences', icone: CalendarClock },
+  { id: 'planning', libelle: 'Rituels & SSE', icone: CalendarClock },
   { id: 'consommables', libelle: 'Besoins terrain', icone: Package },
   { id: 'admin_sites', libelle: 'Admin Multi-Sites', icone: Building2 },
 ]

@@ -137,6 +137,11 @@ export interface PermanenceHebdo {
   siteId: string
   semaineDebut: string
   responsableId: string | null
+  themeSse: string
+  statutRituel: 'a_animer' | 'anime'
+  absentsIds: string[]
+  supportPdf: string | null
+  supportPdfUrl?: string | null
   notes: string
 }
 
