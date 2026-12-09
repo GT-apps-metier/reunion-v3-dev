@@ -43,3 +43,14 @@
     background: #223A66;
   }
 }
+
+@media print {
+  aside,
+  header,
+  button {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

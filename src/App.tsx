@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Toaster } from 'sonner'
 import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
 import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
@@ -8,16 +8,29 @@ import { deconnecterPocketBase, restaurerSessionPocketBase } from './services/cl
 import { obtenirPermissionsRole } from './services/permissionsRoles'
 import { chargerDonneesSite, type DonneesSiteReunions } from './services/serviceReunions'
 import type { OngletNavigation, RoleUtilisateur, Site, UtilisateurSession } from './types/reunions'
-import { VueActions } from './vues/VueActions'
-import { VueAdminSites } from './vues/VueAdminSites'
-import { VueConges } from './vues/VueConges'
-import { VueConsommables } from './vues/VueConsommables'
-import { VueEquipe } from './vues/VueEquipe'
-import { VueHumeur } from './vues/VueHumeur'
-import { VueNotes } from './vues/VueNotes'
-import { VuePlanning } from './vues/VuePlanning'
-import { VueReunions } from './vues/VueReunions'
-import { VueTableauDeBord } from './vues/VueTableauDeBord'
+
+const VueTableauDeBord = lazy(() =>
+  import('./vues/VueTableauDeBord').then((m) => ({ default: m.VueTableauDeBord })),
+)
+const VueReunions = lazy(() =>
+  import('./vues/VueReunions').then((m) => ({ default: m.VueReunions })),
+)
+const VueActions = lazy(() =>
+  import('./vues/VueActions').then((m) => ({ default: m.VueActions })),
+)
+const VueNotes = lazy(() => import('./vues/VueNotes').then((m) => ({ default: m.VueNotes })))
+const VueHumeur = lazy(() => import('./vues/VueHumeur').then((m) => ({ default: m.VueHumeur })))
+const VueEquipe = lazy(() => import('./vues/VueEquipe').then((m) => ({ default: m.VueEquipe })))
+const VueConges = lazy(() => import('./vues/VueConges').then((m) => ({ default: m.VueConges })))
+const VuePlanning = lazy(() =>
+  import('./vues/VuePlanning').then((m) => ({ default: m.VuePlanning })),
+)
+const VueConsommables = lazy(() =>
+  import('./vues/VueConsommables').then((m) => ({ default: m.VueConsommables })),
+)
+const VueAdminSites = lazy(() =>
+  import('./vues/VueAdminSites').then((m) => ({ default: m.VueAdminSites })),
+)
 
 const INSTANCE_SIEGE: Site = {
   id: 'siege-gt',
@@ -166,7 +179,14 @@ export default function App() {
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">
-          {ongletActif === 'tableau_de_bord' && (
+          <Suspense
+            fallback={
+              <div className="rounded-xl border border-[#D3D8E0] bg-white p-8 text-center text-sm text-[#5D6F8F]">
+                Chargement de la vue...
+              </div>
+            }
+          >
+            {ongletActif === 'tableau_de_bord' && (
             <VueTableauDeBord
               session={session}
               site={siteCourant}
@@ -245,9 +265,10 @@ export default function App() {
               onRafraichir={rafraichirDonnees}
             />
           )}
-          {ongletActif === 'admin_sites' && (
-            <VueAdminSites sites={sites} audits={donnees.audits} onAjouterSite={ajouterSite} />
-          )}
+            {ongletActif === 'admin_sites' && (
+              <VueAdminSites sites={sites} audits={donnees.audits} onAjouterSite={ajouterSite} />
+            )}
+          </Suspense>
         </main>
       </div>
       {profilOuvert && (
