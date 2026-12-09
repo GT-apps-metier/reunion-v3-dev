@@ -407,6 +407,9 @@ export function VueConges({
         <div className="space-y-2">
           {congesFiltres.map((c) => {
             const collab = collaborateurs.find((x) => x.id === c.collaborateurId)
+            const valideurN1 = collab?.managerId
+              ? collaborateurs.find((x) => x.id === collab.managerId)
+              : null
             const typeInfo = LIBELLES_TYPE[c.type] ?? {
               label: c.type.replace(/_/g, ' '),
               classe: 'bg-slate-100 text-slate-700',
@@ -433,6 +436,11 @@ export function VueConges({
                     <span className="text-[11px] font-semibold text-[#5D6F8F]">
                       {nbJours} j
                     </span>
+                    {valideurN1 && (
+                      <span className="rounded-full border border-[#223A66]/20 bg-[#F2F4F7] px-2 py-0.5 text-[10px] font-semibold text-[#223A66]">
+                        Valideur N+1 : {valideurN1.nom}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-[#5D6F8F]">
                     {memeJour

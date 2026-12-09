@@ -17,7 +17,7 @@ interface VueEquipeProps {
 }
 
 export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: VueEquipeProps) {
-  const [onglet, setOnglet] = useState<'actifs' | 'archives'>('actifs')
+  const [onglet, setOnglet] = useState<'actifs' | 'archives' | 'organigramme'>('actifs')
   const [nom, setNom] = useState('')
   const [poste, setPoste] = useState('')
   const [email, setEmail] = useState('')
@@ -87,6 +87,15 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
             }`}
           >
             Actifs ({actifs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnglet('organigramme')}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+              onglet === 'organigramme' ? 'bg-[#223A66] text-white' : 'text-[#223A66]'
+            }`}
+          >
+            Organigramme
           </button>
           <button
             type="button"
@@ -165,8 +174,77 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
         </form>
       )}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {listeAffichee.map((c) => {
+      {onglet === 'organigramme' ? (
+        <div className="space-y-4 rounded-2xl border border-[#D3D8E0] bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#223A66]">
+                Organigramme hiérarchique du site (prêt pour Microsoft 365)
+              </h2>
+              <p className="text-xs text-[#5D6F8F]">
+                Construit depuis les liens Manager N+1 / Chef d&apos;équipe — sera mis à jour
+                automatiquement via Microsoft Graph dès validation DSI.
+              </p>
+            </div>
+            <BadgeAlerte niveau="info" libelle={`${actifs.length} collaborateurs actifs`} compact />
+          </div>
+
+          <div className="space-y-3">
+            {actifs
+              .filter((c) => !c.managerId || !actifs.some((x) => x.id === c.managerId))
+              .map((racine) => {
+                const n1 = actifs.filter((c) => c.managerId === racine.id)
+                return (
+                  <div
+                    key={racine.id}
+                    className="rounded-xl border border-[#223A66]/30 bg-[#F2F4F7] p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#223A66]">{racine.nom}</p>
+                        <p className="text-xs text-[#5D6F8F]">{racine.poste}</p>
+                      </div>
+                      <BadgeAlerte niveau="info" libelle="Responsable / N+1" compact />
+                    </div>
+
+                    {n1.length > 0 && (
+                      <div className="mt-3 ml-4 space-y-2 border-l-2 border-[#223A66]/30 pl-4">
+                        {n1.map((sub) => {
+                          const n2 = actifs.filter(
+                            (c) => c.managerId === sub.id || c.chefEquipeId === sub.id,
+                          )
+                          return (
+                            <div
+                              key={sub.id}
+                              className="rounded-lg border border-[#D3D8E0] bg-white p-3"
+                            >
+                              <p className="text-xs font-bold text-[#223A66]">{sub.nom}</p>
+                              <p className="text-[11px] text-[#5D6F8F]">{sub.poste}</p>
+                              {n2.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-1.5">
+                                  {n2.map((op) => (
+                                    <span
+                                      key={op.id}
+                                      className="rounded-full border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-0.5 text-[11px] font-semibold text-[#223A66]"
+                                    >
+                                      {op.nom} · {op.poste}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {listeAffichee.map((c) => {
           const manager = collaborateurs.find((x) => x.id === c.managerId)
           const chef = collaborateurs.find((x) => x.id === c.chefEquipeId)
           return (
@@ -238,7 +316,8 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
             </div>
           )
         })}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
