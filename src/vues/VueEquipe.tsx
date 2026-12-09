@@ -17,11 +17,16 @@ interface VueEquipeProps {
 }
 
 export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: VueEquipeProps) {
+  const [onglet, setOnglet] = useState<'actifs' | 'archives'>('actifs')
   const [nom, setNom] = useState('')
   const [poste, setPoste] = useState('')
   const [email, setEmail] = useState('')
   const [managerId, setManagerId] = useState('')
   const [chefEquipeId, setChefEquipeId] = useState('')
+
+  const actifs = collaborateurs.filter((c) => c.actif)
+  const archives = collaborateurs.filter((c) => !c.actif)
+  const listeAffichee = onglet === 'actifs' ? actifs : archives
 
   const gererAjout = async (e: FormEvent) => {
     e.preventDefault()
@@ -64,15 +69,38 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-[#223A66]">Équipe &amp; Hiérarchie (Hybride 365)</h1>
-        <p className="text-xs text-[#5D6F8F]">
-          Intégrez les nouveaux arrivants même sans licence Microsoft 365, puis rattachez-les
-          automatiquement dès attribution de leur compte groupe.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-[#223A66]">Équipe &amp; Hiérarchie (Hybride 365)</h1>
+          <p className="text-xs text-[#5D6F8F]">
+            Les collaborateurs sortis sont conservés en archive pour l&apos;historique (réunions,
+            actions, congés) sans polluer les plannings actifs.
+          </p>
+        </div>
+
+        <div className="inline-flex rounded-lg border border-[#D3D8E0] bg-white p-0.5">
+          <button
+            type="button"
+            onClick={() => setOnglet('actifs')}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+              onglet === 'actifs' ? 'bg-[#223A66] text-white' : 'text-[#223A66]'
+            }`}
+          >
+            Actifs ({actifs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnglet('archives')}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+              onglet === 'archives' ? 'bg-[#223A66] text-white' : 'text-[#223A66]'
+            }`}
+          >
+            Archives / Sortis ({archives.length})
+          </button>
+        </div>
       </div>
 
-      {peutEditer && (
+      {peutEditer && onglet === 'actifs' && (
         <form
           onSubmit={gererAjout}
           className="space-y-3 rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
@@ -108,7 +136,7 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
               className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
             >
               <option value="">Manager (optionnel)...</option>
-              {collaborateurs.map((c) => (
+              {actifs.map((c) => (
                 <option key={c.id} value={c.id}>
                   Manager : {c.nom}
                 </option>
@@ -120,7 +148,7 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
               className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
             >
               <option value="">Chef d&apos;équipe (optionnel)...</option>
-              {collaborateurs.map((c) => (
+              {actifs.map((c) => (
                 <option key={c.id} value={c.id}>
                   Chef d&apos;équipe : {c.nom}
                 </option>
@@ -138,7 +166,7 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
       )}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {collaborateurs.map((c) => {
+        {listeAffichee.map((c) => {
           const manager = collaborateurs.find((x) => x.id === c.managerId)
           const chef = collaborateurs.find((x) => x.id === c.chefEquipeId)
           return (

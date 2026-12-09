@@ -105,7 +105,7 @@ export function VueActions({
             className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66] md:col-span-3"
           >
             <option value="">Responsable...</option>
-            {collaborateurs.map((c) => (
+            {collaborateurs.filter((c) => c.actif).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nom}
               </option>

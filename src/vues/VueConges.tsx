@@ -67,6 +67,8 @@ export function VueConges({
   const [demiJournee, setDemiJournee] = useState(false)
   const [motif, setMotif] = useState('')
 
+  const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])
+
   const dureeCalculee = useMemo(
     () => calculerJoursOuvres(dateDebut, dateFin || dateDebut, demiJournee),
     [dateDebut, dateFin, demiJournee],
@@ -193,7 +195,7 @@ export function VueConges({
                 className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-3 py-2 text-sm text-[#223A66]"
               >
                 <option value="">Sélectionner...</option>
-                {collaborateurs.map((c) => (
+                {actifs.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom}
                   </option>
@@ -363,7 +365,7 @@ export function VueConges({
                 </tr>
               </thead>
               <tbody>
-                {collaborateurs.map((collab) => (
+                {actifs.map((collab) => (
                   <tr key={collab.id} className="border-t border-[#D3D8E0]">
                     <td className="sticky left-0 whitespace-nowrap bg-white px-2 py-2 font-semibold text-[#223A66]">
                       {collab.nom}
@@ -421,6 +423,9 @@ export function VueConges({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-bold text-[#223A66]">
                       {collab?.nom ?? 'Collaborateur'}
+                      {collab && !collab.actif && (
+                        <span className="ml-1.5 text-[11px] font-normal text-[#5D6F8F]">(Sorti)</span>
+                      )}
                     </p>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${typeInfo.classe}`}>
                       {typeInfo.label}
