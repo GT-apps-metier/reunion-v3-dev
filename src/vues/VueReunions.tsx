@@ -23,7 +23,7 @@ interface SpeechRecognitionMinimal {
   continuous: boolean
   interimResults: boolean
   onresult: ((ev: { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null
-  onerror: (() => void) | null
+  onerror: ((ev: { error?: string }) => void) | null
   onend: (() => void) | null
   start: () => void
   stop: () => void
@@ -93,12 +93,22 @@ export function VueReunions({
       }
       if (ajout) setNotesEcoute((prev) => `${prev}${prev ? '\n' : ''}${ajout}`)
     }
-    reco.onerror = () => setEnEcoute(false)
+    reco.onerror = (ev) => {
+      setEnEcoute(false)
+      const code = ev?.error
+      if (code === 'not-allowed') {
+        toast.error('Accès au microphone refusé par le navigateur.')
+      } else if (code === 'audio-capture') {
+        toast.error('Aucun microphone détecté sur ce poste.')
+      } else {
+        toast.error(`Dictée vocale indisponible (${code || 'navigateur'}). Vous pouvez saisir ou coller vos notes.`)
+      }
+    }
     reco.onend = () => setEnEcoute(false)
     recoRef.current = reco
     reco.start()
     setEnEcoute(true)
-    toast.info('Écoute active (fr-FR) — parlez naturellement comme sur Granola')
+    toast.info('Écoute active (fr-FR) — parlez dans votre microphone')
   }
 
   const lancerSynthese = () => {
@@ -177,7 +187,7 @@ export function VueReunions({
         <div>
           <h1 className="text-xl font-bold text-[#223A66]">Réunions &amp; Comptes-Rendus</h1>
           <p className="text-xs text-[#5D6F8F]">
-            Animation Point 15 / Com 30 · 6 thématiques GT (dont SSE &amp; Améliorations) · Mode écoute façon Granola
+            Animation Point 15 / Com 30 · 6 thématiques GT (dont SSE &amp; Améliorations) · Assistant d&apos;écoute &amp; synthèse
           </p>
         </div>
         {peutAnimer && (
@@ -225,11 +235,11 @@ export function VueReunions({
             </div>
           </div>
 
-          {/* Bloc Mode Écoute & Synthèse façon Granola */}
+          {/* Bloc Assistant d'écoute & Synthèse de réunion */}
           <div className="space-y-2 rounded-xl border border-[#223A66]/20 bg-[#F2F4F7] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[#223A66]">
-                Mode Écoute &amp; Prise de notes libre (façon Granola)
+                Assistant d&apos;écoute &amp; Prise de notes rapide
               </span>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -256,7 +266,7 @@ export function VueReunions({
               rows={3}
               value={notesEcoute}
               onChange={(e) => setNotesEcoute(e.target.value)}
-              placeholder="Dictez la réunion ou collez vos notes brutes / résumé Granola ici, puis cliquez sur « Structurer »..."
+              placeholder="Dictez la réunion ou collez vos notes brutes / compte-rendu Teams ici, puis cliquez sur « Structurer »..."
               className="w-full rounded-lg border border-[#D3D8E0] bg-white p-2.5 text-sm text-[#223A66]"
             />
             {actionsExtraites.length > 0 && (
