@@ -1,97 +1,57 @@
-# 🚀 Réunions GT v3 — Logistics SaaS Platform
+# GT Logistics — Réunions & Pilotage (Point 15 / Com 30)
 
-![Version](https://img.shields.io/badge/version-3.0.0-6366f1)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Supabase](https://img.shields.io/badge/Supabase-181818?style=for-the-badge&logo=supabase&logoColor=3ECF8E)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-
-**Réunions GT v3** est une solution SaaS **Multi-Tenant** moderne conçue pour les responsables d'activité. Elle permet de piloter des équipes, organiser des réunions, gérer un parc automobile et suivre les consommables, le tout dans un environnement sécurisé et ultra-rapide.
+Application métier interne dédiée à l'animation opérationnelle d'équipe (**Point 15**, **Com 30**, **Causeries SSE**, **Plans d'actions**, **Congés & Absences** et **Besoins terrain**), construite sur le socle technique commun de la Suite Métier **GT Logistics** (charte officielle, RBAC multi-sites, hébergement souverain PocketBase).
 
 ---
 
-## ✨ Points Forts (Features)
+## Périmètre Fonctionnel
 
-### 🏢 Architecture Multi-Tenant & Sécurité
-- **Isolation Totale** : Utilisation de **Row Level Security (RLS)** sur Supabase. Chaque organisation vit dans un silo étanche.
-- **Administration SaaS** : Un panneau de contrôle pour gérer les membres et le code d'invitation unique.
-- **Gestion des Modules (Feature Toggling)** : Activez ou désactivez les fonctionnalités (Parc Auto, Congés, etc.) à la volée pour personnaliser l'expérience client.
-
-### 🎨 Design & Expérience Utilisateur
-- **Dark & Light Mode** : Support natif avec transition fluide via des variables CSS modernes.
-- **Responsive "Mobile-First"** : Une interface pensée pour le terrain, compatible smartphones et tablettes.
-- **Micro-interactions** : Animations subtiles pour une sensation de produit Premium.
-
-### 🛠 Modules Métiers
-- **📅 Gestion de Réunions** : Planification et suivi des comptes-rendus.
-- **✅ Kanban & Actions** : Suivi des tâches en temps réel avec indicateurs de retard.
-- **🚗 Parc Automobile** : Gestion des véhicules et alertes sur les inspections.
-- **📦 Consommables** : Gestion de stock et demandes en attente.
-- **🏖️ Gestion des Congés** : Validation et suivi du planning d'absence.
-- **❤️ Baromètre d'Humeur** : Suivi du bien-être de l'équipe.
+- **Cockpit Point 15 & Mode Animation TV** : synthèse temps réel (réunions, actions ouvertes/en retard, baromètre humeur, absents du jour, thème SSE de la semaine) + encart passerelle lecture seule vers *GT Flotte & VGP*.
+- **Réunions & Comptes-Rendus** : animation sur les **6 thématiques GT** (*Réussites, Blocages, SSE / Sécurité, Améliorations continues, Points sensibles, Relationnel*), prise de notes structurée, création automatique d'actions et impression PDF dédiée (`@media print`).
+- **Plan d'actions** : suivi par statut et responsable, détection automatique des retards, barre d'avancement globale et relance rapide (Teams / mail).
+- **Rituels & Causeries SSE** : préparation hebdomadaire avec support **PDF projetable**, émargement 1-clic (tous présents par défaut, croisement automatique avec les congés validés) et alerte si l'animateur prévu est absent.
+- **Congés & Absences** : calcul automatique des jours ouvrés, détection des conflits d'effectif, vue **Planning mensuel**, et circuit de validation hiérarchique **N+1** (Chef d'équipe / Manager de site).
+- **Équipe & Organigramme** : séparation stricte **Actifs / Archives (sortis)**, gestion hybride **Microsoft 365** (intégration des collaborateurs sans licence 365 puis rattachement ultérieur sans perte d'historique) et vue **Organigramme**.
+- **Notes pré-réunion, Baromètre humeur & Besoins terrain** : bascule 1-clic Note → Action, alerte managériale humeur, détection de doublons consommables et export liste de commande.
+- **Administration Siège & Sécurité** : démarrage sur l'instance **Siège**, gestion multi-sites, matrice RBAC 6 rôles GT, fenêtre profil (`ModalProfil`) et journal d'audit sécurité (`audit_logs`).
 
 ---
 
-## 📸 Aperçus
+## Stack Technique
 
-| Login (Dark) | Dashboard (Mobile) |
-| :---: | :---: |
-| ![Login Page](https://github.com/user-attachments/assets/login_placeholder) | ![Mobile Sidebar](https://github.com/user-attachments/assets/mobile_placeholder) |
-
----
-
-## 🛠 Stack Technique
-
-- **Frontend** : [React.js](https://reactjs.org/) + [Vite](https://vitejs.dev/)
-- **Langage** : [TypeScript](https://www.typescriptlang.org/) (Typage strict pour une robustesse maximale)
-- **Backend/DB** : [Supabase](https://supabase.com/) (PostgreSQL + Auth + RLS)
-- **State Management** : [TanStack Query v5](https://tanstack.com/query/latest)
-- **Styling** : Modern Vanilla CSS (Variables dynamiques, Flexbox/Grid)
-- **Icons** : [Lucide React](https://lucide.dev/)
-- **UI Feedback** : [Sonner](https://sonner.stevenly.me/) (Toasts)
+- **Frontend** : React 19, TypeScript (`strict: true`), Vite 6, Tailwind CSS v4, Recharts, Lucide Icons, PWA (`manifest.json` + `sw.js`).
+- **Backend & Base de données** : PocketBase (Go + SQLite WAL) en conteneur Docker dédié (`pocketbase/docker-compose.yml`), port `8091`.
+- **Qualité** : `oxlint`, `tsc -b`, code-splitting par vue (`React.lazy`).
 
 ---
 
-## 🚀 Installation Locale
+## Démarrage Rapide
 
-1. **Cloner le dépôt**
-   ```bash
-   git clone https://github.com/votre-user/reunion-v3.git
-   cd reunion-gt-v3
-   ```
+### 1. Développement local
+```bash
+npm install
+cp .env.example .env
+# Renseigner VITE_POCKETBASE_URL dans .env
+npm run dev
+```
 
-2. **Installer les dépendances**
-   ```bash
-   npm install
-   ```
+### 2. Instance PocketBase (Docker)
+```bash
+cd pocketbase
+docker compose up -d
+```
+Importer ensuite [pocketbase/pb_schema.json](pocketbase/pb_schema.json) depuis l'interface d'administration (`/_/` → *Settings → Import collections*), puis peupler l'instance Siège :
+```bash
+node scripts/peupler-pocketbase.mjs
+```
 
-3. **Configurer les variables d'environnement**
-   Créez un fichier `.env` à la racine :
-   ```env
-   VITE_SUPABASE_URL=votre_url_supabase
-   VITE_SUPABASE_ANON_KEY=votre_cle_anon
-   ```
-
-4. **Lancer le serveur de développement**
-   ```bash
-   npm run dev
-   ```
-
----
-
-## ☁️ Déploiement
-
-Le projet est optimisé pour un déploiement sur **Vercel** ou **Netlify**.
-
-> [!IMPORTANT]
-> N'oubliez pas d'ajouter les variables d'environnement `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` dans les réglages de votre plateforme de déploiement.
+### 3. Build & Déploiement serveur interne (CasaOS / Dell)
+```powershell
+npm run deploy
+```
 
 ---
 
-## 📄 Licence
+## Documentation Technique
 
-Distribué sous la licence MIT. Voir `LICENSE` pour plus d'informations.
-
----
-
-<p align="center">Développé avec ❤️ pour rendre la logistique plus intelligente.</p>
+Consulter [DOSSIER_DSI_SECURITE.md](DOSSIER_DSI_SECURITE.md) pour le détail complet de l'architecture, des règles de sécurité (API Rules & RBAC), de l'interopérabilité SI (Microsoft Entra ID / Graph, SIRH, passerelle VGP) et des procédures de sauvegarde.
