@@ -97,10 +97,10 @@ export const PERMISSIONS_PAR_ROLE: Record<RoleUtilisateur, PermissionsRole> = {
       'consommables',
     ],
     peutVoirToutesFiliales: false,
-    peutValiderConges: false,
+    peutValiderConges: true,
     peutAnimerReunion: true,
     peutGererSites: false,
-    description: 'Animation quotidienne Point 15, suivi équipe, planning et besoins consommables.',
+    description: 'Animation quotidienne Point 15, validation congés équipe N-1, planning et besoins.',
   },
   'Opérateur / Conducteur': {
     ongletsAutorises: ['tableau_de_bord', 'notes', 'humeur', 'conges', 'consommables'],
