@@ -381,7 +381,11 @@ export function VueConges({
                       return (
                         <td
                           key={j.iso}
-                          title={abs ? `${LIBELLES_TYPE[abs.type]?.label ?? abs.type} (${abs.statut})` : ''}
+                          title={
+                            abs
+                              ? `${LIBELLES_TYPE[abs.type]?.label ?? abs.type} (${abs.statut === 'approved' ? 'Validé' : 'En attente'})`
+                              : ''
+                          }
                           className={`h-7 min-w-[22px] border-l border-[#D3D8E0]/50 text-center ${
                             j.weekend
                               ? 'bg-[#F2F4F7]'
