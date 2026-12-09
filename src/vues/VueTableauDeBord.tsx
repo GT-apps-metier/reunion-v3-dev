@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import {
   CheckSquare,
   Link2,
+  Maximize2,
   MessageSquareText,
+  Minimize2,
   ShieldAlert,
   Smile,
   StickyNote,
@@ -25,7 +28,12 @@ interface VueTableauDeBordProps {
  * Cockpit d'animation Point 15 / Com 30 — Version moderne GT Logistics.
  */
 export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTableauDeBordProps) {
+  const [modeTv, setModeTv] = useState(false)
   const aujourdHui = new Date().toISOString().slice(0, 10)
+  const absentsAujourdhui = donnees.conges.filter(
+    (c) => c.statut === 'approved' && c.dateDebut <= aujourdHui && c.dateFin >= aujourdHui,
+  )
+  const dernierRituelSse = donnees.permanences[0]
   const actionsOuvertes = donnees.actions.filter(
     (a) => a.statut === 'pending' || a.statut === 'in_progress',
   )
@@ -79,6 +87,14 @@ export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTabl
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              onClick={() => setModeTv((v) => !v)}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              {modeTv ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              {modeTv ? 'Quitter Mode TV' : 'Mode Animation TV'}
+            </button>
+            <button
+              type="button"
               onClick={() => onNaviguer('reunions')}
               className="inline-flex items-center gap-2 rounded-xl bg-[#B82F29] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C02E26]"
             >
@@ -96,6 +112,49 @@ export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTabl
           </div>
         </div>
       </div>
+
+      {/* Mode Animation TV (lisible à distance sur écran quai) */}
+      {modeTv && (
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border-2 border-[#223A66] bg-white p-6 shadow-md md:grid-cols-3">
+          <div className="rounded-xl bg-[#F2F4F7] p-4">
+            <p className="text-xs font-bold uppercase text-[#B82F29]">Thème SSE de la semaine</p>
+            <p className="mt-2 text-lg font-bold text-[#223A66]">
+              {dernierRituelSse?.themeSse || 'Quart d’heure sécurité'}
+            </p>
+            {dernierRituelSse?.notes && (
+              <p className="mt-1 text-sm text-[#5D6F8F]">{dernierRituelSse.notes}</p>
+            )}
+          </div>
+          <div className="rounded-xl bg-[#F2F4F7] p-4">
+            <p className="text-xs font-bold uppercase text-[#223A66]">
+              Absents aujourd&apos;hui ({absentsAujourdhui.length})
+            </p>
+            {absentsAujourdhui.length === 0 ? (
+              <p className="mt-2 text-base font-bold text-emerald-700">Équipe au complet ✓</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm font-semibold text-[#B82F29]">
+                {absentsAujourdhui.map((c) => (
+                  <li key={c.id}>
+                    • {donnees.collaborateurs.find((x) => x.id === c.collaborateurId)?.nom ?? '—'}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="rounded-xl bg-[#F2F4F7] p-4">
+            <p className="text-xs font-bold uppercase text-[#223A66]">Actions prioritaires</p>
+            <p className="mt-2 text-2xl font-bold text-[#223A66]">
+              {actionsOuvertes.length} ouvertes ·{' '}
+              <span className={actionsEnRetard.length > 0 ? 'text-[#B82F29]' : 'text-emerald-700'}>
+                {actionsEnRetard.length} retard
+              </span>
+            </p>
+            <p className="mt-1 text-sm text-[#5D6F8F]">
+              Humeur équipe : <strong>{moyenneHumeur ?? '—'} / 5</strong>
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* KPIs modernes avec icônes pastel et jauges */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

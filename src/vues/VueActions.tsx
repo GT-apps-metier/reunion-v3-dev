@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { CheckCircle2, Plus, Search } from 'lucide-react'
+import { CheckCircle2, ClipboardCopy, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
 import { creerAction, majStatutAction } from '../services/serviceReunions'
@@ -28,6 +28,7 @@ export function VueActions({
   onRafraichir,
 }: VueActionsProps) {
   const [filtre, setFiltre] = useState<'toutes' | StatutAction>('toutes')
+  const [filtreResp, setFiltreResp] = useState('')
   const [recherche, setRecherche] = useState('')
   const [description, setDescription] = useState('')
   const [responsableId, setResponsableId] = useState('')
@@ -41,10 +42,30 @@ export function VueActions({
     const q = recherche.trim().toLowerCase()
     return actions.filter((a) => {
       if (filtre !== 'toutes' && a.statut !== filtre) return false
+      if (filtreResp && a.responsableId !== filtreResp) return false
       if (q && !a.description.toLowerCase().includes(q)) return false
       return true
     })
-  }, [actions, filtre, recherche])
+  }, [actions, filtre, filtreResp, recherche])
+
+  const copierRelance = async () => {
+    const ouvertes = actionsFiltrees.filter(
+      (a) => a.statut === 'pending' || a.statut === 'in_progress',
+    )
+    if (ouvertes.length === 0) {
+      toast.info('Aucune action ouverte à relancer dans ce filtre.')
+      return
+    }
+    const nomResp = filtreResp
+      ? collaborateurs.find((c) => c.id === filtreResp)?.nom
+      : 'l’équipe'
+    const texte = [
+      `Bonjour ${nomResp}, rappel des actions ouvertes du Point 15 :`,
+      ...ouvertes.map((a) => `- ${a.description}${a.echeance ? ` (échéance : ${a.echeance})` : ''}`),
+    ].join('\n')
+    await navigator.clipboard.writeText(texte)
+    toast.success(`Relance copiée (${ouvertes.length} action(s)) — prête pour Teams / mail`)
+  }
 
   const gererAjout = async (e: FormEvent) => {
     e.preventDefault()
@@ -89,6 +110,28 @@ export function VueActions({
               className="rounded-lg border border-[#D3D8E0] bg-white py-1.5 pl-8 pr-3 text-xs text-[#223A66]"
             />
           </div>
+          <select
+            value={filtreResp}
+            onChange={(e) => setFiltreResp(e.target.value)}
+            className="rounded-lg border border-[#D3D8E0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#223A66]"
+          >
+            <option value="">Tous responsables</option>
+            {collaborateurs
+              .filter((c) => c.actif)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                </option>
+              ))}
+          </select>
+          <button
+            type="button"
+            onClick={copierRelance}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#223A66] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1a2d50]"
+          >
+            <ClipboardCopy className="h-3.5 w-3.5" />
+            Relancer
+          </button>
           {(['toutes', 'pending', 'in_progress', 'completed'] as const).map((st) => (
             <button
               key={st}

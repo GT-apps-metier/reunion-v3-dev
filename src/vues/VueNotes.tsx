@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Archive, Plus } from 'lucide-react'
+import { Archive, ArrowRightCircle, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { archiverNote, creerNote } from '../services/serviceReunions'
+import { archiverNote, creerAction, creerNote } from '../services/serviceReunions'
 import type { NotePreReunion, UtilisateurSession } from '../types/reunions'
 
 interface VueNotesProps {
@@ -106,17 +106,41 @@ export function VueNotes({ session, siteId, notes, onRafraichir }: VueNotesProps
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-sm font-bold text-[#223A66]">{n.titre}</h3>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await archiverNote(siteId, n.id, !n.archivee)
-                      await onRafraichir()
-                    }}
-                    title={n.archivee ? 'Désarchiver' : 'Archiver'}
-                    className="rounded p-1 text-[#5D6F8F] hover:bg-[#F2F4F7] hover:text-[#223A66]"
-                  >
-                    <Archive className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {!n.archivee && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await creerAction(siteId, {
+                            reunionId: null,
+                            description: n.contenu ? `${n.titre} — ${n.contenu}` : n.titre,
+                            responsableId: null,
+                            echeance: n.pourDateReunion,
+                            statut: 'pending',
+                            priorite: 'normale',
+                          })
+                          await archiverNote(siteId, n.id, true)
+                          toast.success('Note basculée dans le Plan d’actions')
+                          await onRafraichir()
+                        }}
+                        title="Transformer en action"
+                        className="rounded p-1 text-[#223A66] hover:bg-[#223A66]/10"
+                      >
+                        <ArrowRightCircle className="h-4 w-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await archiverNote(siteId, n.id, !n.archivee)
+                        await onRafraichir()
+                      }}
+                      title={n.archivee ? 'Désarchiver' : 'Archiver'}
+                      className="rounded p-1 text-[#5D6F8F] hover:bg-[#F2F4F7] hover:text-[#223A66]"
+                    >
+                      <Archive className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
                 {n.contenu && <p className="mt-1 text-xs text-[#5D6F8F]">{n.contenu}</p>}
               </div>

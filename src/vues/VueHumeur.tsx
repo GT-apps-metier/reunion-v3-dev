@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Smile } from 'lucide-react'
+import { AlertTriangle, Smile } from 'lucide-react'
 import { toast } from 'sonner'
 import { creerHumeur } from '../services/serviceReunions'
 import type { HumeurEquipe, UtilisateurSession } from '../types/reunions'
@@ -23,6 +23,13 @@ export function VueHumeur({ session, siteId, humeurs, onRafraichir }: VueHumeurP
   const [score, setScore] = useState<1 | 2 | 3 | 4 | 5>(4)
   const [commentaire, setCommentaire] = useState('')
 
+  const recents = humeurs.slice(0, 10)
+  const moyenne =
+    recents.length > 0
+      ? Number((recents.reduce((acc, h) => acc + h.score, 0) / recents.length).toFixed(1))
+      : null
+  const alerteBaisse = moyenne !== null && moyenne < 3
+
   const gererEnvoi = async (e: FormEvent) => {
     e.preventDefault()
     await creerHumeur(siteId, {
@@ -40,9 +47,17 @@ export function VueHumeur({ session, siteId, humeurs, onRafraichir }: VueHumeurP
       <div>
         <h1 className="text-xl font-bold text-[#223A66]">Baromètre humeur</h1>
         <p className="text-xs text-[#5D6F8F]">
-          Prenez le pouls de l&apos;équipe avant ou après chaque Point 15
+          Saisie anonyme terrain — moyenne récente : <strong>{moyenne ?? '—'} / 5</strong>
         </p>
       </div>
+
+      {alerteBaisse && (
+        <div className="flex items-center gap-2 rounded-xl border border-[#B82F29]/30 bg-[#B82F29]/10 px-4 py-3 text-xs font-semibold text-[#B82F29]">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          Vigilance managériale : la moyenne d&apos;humeur récente ({moyenne}/5) est passée sous
+          3/5. Pensez à ouvrir un temps d&apos;échange au prochain Point 15.
+        </div>
+      )}
 
       <form
         onSubmit={gererEnvoi}
