@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Toaster } from 'sonner'
 import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
 import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
+import { ModalProfil } from './composants/mise-en-page/ModalProfil'
 import { NavigationLaterale } from './composants/mise-en-page/NavigationLaterale'
 import { deconnecterPocketBase, restaurerSessionPocketBase } from './services/clientPocketBase'
 import { obtenirPermissionsRole } from './services/permissionsRoles'
 import { chargerDonneesSite, type DonneesSiteReunions } from './services/serviceReunions'
-import type { OngletNavigation, Site, UtilisateurSession } from './types/reunions'
+import type { OngletNavigation, RoleUtilisateur, Site, UtilisateurSession } from './types/reunions'
 import { VueActions } from './vues/VueActions'
 import { VueAdminSites } from './vues/VueAdminSites'
 import { VueConges } from './vues/VueConges'
@@ -60,6 +61,10 @@ export default function App() {
   const [siteActifId, setSiteActifId] = useState<string>(INSTANCE_SIEGE.id)
   const [ongletActif, setOngletActif] = useState<OngletNavigation>('tableau_de_bord')
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false)
+  const [profilOuvert, setProfilOuvert] = useState(false)
+  const [estSuperAdminOrigine, setEstSuperAdminOrigine] = useState(
+    () => restaurerSessionPocketBase(INSTANCE_SIEGE.id)?.role === 'Super Admin',
+  )
   const [donnees, setDonnees] = useState<DonneesSiteReunions>(DONNEES_INITIALES)
 
   const permissions = useMemo(
@@ -105,8 +110,21 @@ export default function App() {
 
   const gererConnexion = (nouvelleSession: UtilisateurSession) => {
     setSession(nouvelleSession)
+    setEstSuperAdminOrigine(nouvelleSession.role === 'Super Admin')
     setSiteActifId(nouvelleSession.siteId || INSTANCE_SIEGE.id)
     setOngletActif('tableau_de_bord')
+  }
+
+  const gererChangementRole = (nouveauRole: RoleUtilisateur) => {
+    setSession((prev) => (prev ? { ...prev, role: nouveauRole } : prev))
+    const perms = obtenirPermissionsRole(nouveauRole)
+    if (!perms.ongletsAutorises.includes(ongletActif)) {
+      setOngletActif('tableau_de_bord')
+    }
+  }
+
+  const gererLiaisonCollaborateur = (collaborateurId: string | null) => {
+    setSession((prev) => (prev ? { ...prev, collaborateurId } : prev))
   }
 
   const gererDeconnexion = () => {
@@ -142,6 +160,7 @@ export default function App() {
           siteActifId={siteActifId}
           peutChangerSite={permissions.peutVoirToutesFiliales}
           onChangerSite={setSiteActifId}
+          onOuvrirProfil={() => setProfilOuvert(true)}
           onDeconnexion={gererDeconnexion}
           onToggleMenuMobile={() => setMenuMobileOuvert((v) => !v)}
         />
@@ -231,6 +250,17 @@ export default function App() {
           )}
         </main>
       </div>
+      {profilOuvert && (
+        <ModalProfil
+          session={session}
+          site={siteCourant}
+          collaborateurs={donnees.collaborateurs}
+          peutSimulerRole={estSuperAdminOrigine}
+          onChangerRole={gererChangementRole}
+          onLierCollaborateur={gererLiaisonCollaborateur}
+          onFermer={() => setProfilOuvert(false)}
+        />
+      )}
       <Toaster position="bottom-right" />
     </div>
   )

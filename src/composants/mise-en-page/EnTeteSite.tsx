@@ -8,6 +8,7 @@ interface EnTeteSiteProps {
   siteActifId: string
   peutChangerSite: boolean
   onChangerSite: (siteId: string) => void
+  onOuvrirProfil: () => void
   onDeconnexion: () => void
   onToggleMenuMobile: () => void
 }
@@ -21,6 +22,7 @@ export function EnTeteSite({
   siteActifId,
   peutChangerSite,
   onChangerSite,
+  onOuvrirProfil,
   onDeconnexion,
   onToggleMenuMobile,
 }: EnTeteSiteProps) {
@@ -77,10 +79,15 @@ export function EnTeteSite({
           {pocketbaseActif ? 'En ligne' : 'Local'}
         </span>
 
-        <div className="hidden whitespace-nowrap text-right sm:block">
+        <button
+          type="button"
+          onClick={onOuvrirProfil}
+          title="Paramétrer mon profil et niveau hiérarchique"
+          className="hidden whitespace-nowrap rounded-lg px-2 py-1 text-right transition hover:bg-[#F2F4F7] sm:block"
+        >
           <p className="text-xs font-bold leading-tight text-[#223A66]">{session.nom}</p>
           <p className="text-[11px] leading-tight text-[#5D6F8F]">{session.role}</p>
-        </div>
+        </button>
 
         <button
           type="button"
