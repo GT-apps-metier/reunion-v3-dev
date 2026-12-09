@@ -8,10 +8,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="GT Réunions" />
     <meta name="description" content="Portail d'animation Point 15, Com 30, plans d'actions et pilotage d'équipe — GT Logistics" />
+    <link rel="icon" type="image/svg+xml" href="/icon-gt.svg" />
+    <link rel="apple-touch-icon" href="/icon-gt.svg" />
+    <link rel="manifest" href="/manifest.json" />
     <title>GT Logistics — Réunions &amp; Pilotage</title>
   </head>
   <body class="bg-[#F2F4F7] text-[#223A66] antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {})
+        })
+      }
+    </script>
   </body>
 </html>
