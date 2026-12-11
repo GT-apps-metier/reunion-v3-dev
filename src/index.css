@@ -26,6 +26,8 @@
     font-family: "Tahoma", "Geneva", "Verdana", sans-serif;
     background-color: #F2F4F7;
     color: #223A66;
+    overflow-x: clip;
+    max-width: 100vw;
   }
 
   ::-webkit-scrollbar {
