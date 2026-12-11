@@ -216,14 +216,14 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-bold text-[#5D6F8F]">
-                Chef d&apos;équipe (Point 15)
+                Chef d&apos;équipe (uniquement si différent du N+1)
               </label>
               <select
                 value={chefEquipeId}
                 onChange={(e) => setChefEquipeId(e.target.value)}
                 className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
               >
-                <option value="">Aucune équipe rattachée</option>
+                <option value="">Identique au Responsable N+1</option>
                 {actifs.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom} ({c.poste})
@@ -471,7 +471,7 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
                   onChange={(e) => setEditChefId(e.target.value)}
                   className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2 py-1.5 text-xs text-[#223A66]"
                 >
-                  <option value="">Chef d&apos;équipe : Aucun</option>
+                  <option value="">Équipe : Identique au N+1</option>
                   {actifs
                     .filter((x) => x.id !== c.id)
                     .map((x) => (
@@ -559,9 +559,25 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
 
                 {(manager || chef) && (
                   <p className="mt-2 text-[11px] text-[#5D6F8F]">
-                    {manager && <span>Manager : <strong>{manager.nom}</strong></span>}
-                    {manager && chef && ' · '}
-                    {chef && <span>Chef : <strong>{chef.nom}</strong></span>}
+                    {manager && (!chef || chef.id === manager.id) ? (
+                      <span>
+                        Responsable : <strong>{manager.nom}</strong>
+                      </span>
+                    ) : (
+                      <>
+                        {manager && (
+                          <span>
+                            N+1 : <strong>{manager.nom}</strong>
+                          </span>
+                        )}
+                        {manager && chef && ' · '}
+                        {chef && (
+                          <span>
+                            Équipe : <strong>{chef.nom}</strong>
+                          </span>
+                        )}
+                      </>
+                    )}
                   </p>
                 )}
               </div>
