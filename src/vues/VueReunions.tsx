@@ -81,6 +81,15 @@ function decouperLignes(texte: string): string[] {
     .filter(Boolean)
 }
 
+type CibleDictee =
+  | 'ecoute'
+  | 'reussites'
+  | 'blocages'
+  | 'sse'
+  | 'ameliorations'
+  | 'pointsSensibles'
+  | 'pointsRelationnels'
+
 function formaterDateFr(valeur: string): string {
   if (!valeur) return '—'
   const iso = valeur.slice(0, 10)
@@ -121,6 +130,13 @@ export function VueReunions({
   )
   const [notesEcoute, setNotesEcoute] = useState('')
   const [enEcoute, setEnEcoute] = useState(false)
+  const [cibleDictee, setCibleDictee] = useState<CibleDictee>('ecoute')
+  const cibleDicteeRef = useRef<CibleDictee>('ecoute')
+
+  const definirCibleDictee = (cible: CibleDictee) => {
+    cibleDicteeRef.current = cible
+    setCibleDictee(cible)
+  }
 
   // Chronomètre Live Point 15 / Com 30
   const [secondesRestantes, setSecondesRestantes] = useState<number>(DUREE_PAR_FORMAT.point_15)
@@ -223,7 +239,41 @@ export function VueReunions({
     })
   }, [reunions, filtreFormat, recherche])
 
-  const basculerEcoute = () => {
+  const ajouterTexteDictee = (cible: CibleDictee, texte: string) => {
+    const ajouter = (prev: string) => `${prev}${prev ? '\n' : ''}${texte}`
+    switch (cible) {
+      case 'reussites':
+        setReussites(ajouter)
+        break
+      case 'blocages':
+        setBlocages(ajouter)
+        break
+      case 'sse':
+        setSse(ajouter)
+        break
+      case 'ameliorations':
+        setAmeliorations(ajouter)
+        break
+      case 'pointsSensibles':
+        setPointsSensibles(ajouter)
+        break
+      case 'pointsRelationnels':
+        setPointsRelationnels(ajouter)
+        break
+      default:
+        setNotesEcoute(ajouter)
+    }
+  }
+
+  const basculerEcoute = (cibleDemandee?: CibleDictee) => {
+    if (cibleDemandee) {
+      definirCibleDictee(cibleDemandee)
+      // Si déjà en écoute sur une autre case, on bascule simplement la cible sans couper le micro !
+      if (enEcoute && cibleDemandee !== cibleDictee) {
+        toast.info('Dictée basculée sur cette rubrique')
+        return
+      }
+    }
     if (enEcoute) {
       recoRef.current?.stop()
       setEnEcoute(false)
@@ -245,9 +295,11 @@ export function VueReunions({
     reco.onresult = (ev) => {
       let ajout = ''
       for (let i = 0; i < ev.results.length; i++) {
-        if (ev.results[i]?.isFinal) ajout += `${ev.results[i][0].transcript.trim()}.\n`
+        if (ev.results[i]?.isFinal) ajout += `${ev.results[i][0].transcript.trim()}`
       }
-      if (ajout) setNotesEcoute((prev) => `${prev}${prev ? '\n' : ''}${ajout}`)
+      if (ajout.trim()) {
+        ajouterTexteDictee(cibleDicteeRef.current, ajout.trim())
+      }
     }
     reco.onerror = (ev) => {
       setEnEcoute(false)
@@ -260,7 +312,7 @@ export function VueReunions({
     recoRef.current = reco
     reco.start()
     setEnEcoute(true)
-    toast.info('Écoute active (fr-FR) — parlez dans votre microphone')
+    toast.info('Micro actif (fr-FR) — cliquez dans n’importe quelle case pour y dicter directement')
   }
 
   /** Importe automatiquement les notes pré-réunion dans les 6 thématiques GT */
@@ -497,7 +549,7 @@ export function VueReunions({
               )}
               <button
                 type="button"
-                onClick={basculerEcoute}
+                onClick={() => basculerEcoute()}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition ${
                   enEcoute ? 'animate-pulse bg-[#B82F29]' : 'bg-[#223A66] hover:bg-[#1a2d50]'
                 }`}
@@ -602,32 +654,62 @@ export function VueReunions({
           <textarea
             rows={2}
             value={notesEcoute}
+            onFocus={() => definirCibleDictee('ecoute')}
             onChange={(e) => setNotesEcoute(e.target.value)}
             placeholder="Zone d'écoute libre (dictez ou saisissez en vrac puis cliquez sur « Structurer auto »)..."
-            className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7]/40 p-2.5 text-sm text-[#223A66]"
+            className={`w-full rounded-lg border p-2.5 text-sm text-[#223A66] transition ${
+              enEcoute && cibleDictee === 'ecoute'
+                ? 'border-[#B82F29] bg-[#B82F29]/5 ring-2 ring-[#B82F29]/25'
+                : 'border-[#D3D8E0] bg-[#F2F4F7]/40'
+            }`}
           />
 
-          {/* 6 Thématiques GT */}
+          {/* 6 Thématiques GT avec dictée ciblée au clic */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {[
-              { label: '✅ Réussites', val: reussites, set: setReussites },
-              { label: '🚧 Blocages', val: blocages, set: setBlocages },
-              { label: '🦺 SSE / Sécurité', val: sse, set: setSse },
-              { label: '💡 Améliorations continues', val: ameliorations, set: setAmeliorations },
-              { label: '⚠️ Points sensibles', val: pointsSensibles, set: setPointsSensibles },
-              { label: '🤝 Relationnel', val: pointsRelationnels, set: setPointsRelationnels },
-            ].map((bloc) => (
-              <div key={bloc.label}>
-                <label className="mb-1 block text-xs font-bold text-[#223A66]">{bloc.label}</label>
-                <textarea
-                  rows={3}
-                  value={bloc.val}
-                  onChange={(e) => bloc.set(e.target.value)}
-                  placeholder="1 point par ligne..."
-                  className="w-full rounded-lg border border-[#D3D8E0] p-2 text-xs text-[#223A66]"
-                />
-              </div>
-            ))}
+            {(
+              [
+                { id: 'reussites', label: '✅ Réussites', val: reussites, set: setReussites },
+                { id: 'blocages', label: '🚧 Blocages', val: blocages, set: setBlocages },
+                { id: 'sse', label: '🦺 SSE / Sécurité', val: sse, set: setSse },
+                { id: 'ameliorations', label: '💡 Améliorations continues', val: ameliorations, set: setAmeliorations },
+                { id: 'pointsSensibles', label: '⚠️ Points sensibles', val: pointsSensibles, set: setPointsSensibles },
+                { id: 'pointsRelationnels', label: '🤝 Relationnel', val: pointsRelationnels, set: setPointsRelationnels },
+              ] as const
+            ).map((bloc) => {
+              const dicteeIci = enEcoute && cibleDictee === bloc.id
+              return (
+                <div key={bloc.id}>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="text-xs font-bold text-[#223A66]">{bloc.label}</label>
+                    <button
+                      type="button"
+                      onClick={() => basculerEcoute(bloc.id)}
+                      title={dicteeIci ? 'Arrêter la dictée' : `Dicter directement dans ${bloc.label}`}
+                      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold transition ${
+                        dicteeIci
+                          ? 'animate-pulse bg-[#B82F29] text-white'
+                          : 'bg-[#F2F4F7] text-[#5D6F8F] hover:bg-[#223A66] hover:text-white'
+                      }`}
+                    >
+                      {dicteeIci ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                      {dicteeIci ? 'Écoute...' : 'Dicter'}
+                    </button>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={bloc.val}
+                    onFocus={() => definirCibleDictee(bloc.id)}
+                    onChange={(e) => bloc.set(e.target.value)}
+                    placeholder="1 point par ligne (ou cliquez Dicter)..."
+                    className={`w-full rounded-lg border p-2 text-xs text-[#223A66] transition ${
+                      dicteeIci
+                        ? 'border-[#B82F29] bg-[#B82F29]/5 ring-2 ring-[#B82F29]/25'
+                        : 'border-[#D3D8E0]'
+                    }`}
+                  />
+                </div>
+              )
+            })}
           </div>
 
           {actionsExtraites.length > 0 && (
