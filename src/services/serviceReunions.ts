@@ -638,3 +638,50 @@ export async function majStatutConsommable(
     consommables: d.consommables.map((c) => (c.id === id ? { ...c, statut } : c)),
   }))
 }
+
+const COLLECTIONS_TEMPS_REEL = [
+  'colleagues',
+  'meetings',
+  'action_items',
+  'pre_meeting_notes',
+  'team_mood',
+  'leave_requests',
+  'weekly_schedules',
+  'consumable_requests',
+] as const
+
+/**
+ * Active la synchronisation temps réel PocketBase (SSE) pour le site courant.
+ * Debounce de 250 ms pour éviter les rafraîchissements multiples lors d'écritures groupées.
+ */
+export function sabonnerTempsReel(siteId: string, onMaj: () => void): () => void {
+  if (!pocketbaseActif || !pb) return () => {}
+
+  const client = pb
+  let actif = true
+  let timer: ReturnType<typeof setTimeout> | null = null
+
+  const declencher = (e: { record?: Record<string, unknown> }) => {
+    if (!actif) return
+    const recSite = e.record?.siteId
+    if (recSite && String(recSite) !== siteId) return
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      if (actif) onMaj()
+    }, 250)
+  }
+
+  for (const col of COLLECTIONS_TEMPS_REEL) {
+    client.collection(col).subscribe('*', declencher).catch(() => {
+      // Ignore si la collection n'est pas encore créée ou si SSE est indisponible
+    })
+  }
+
+  return () => {
+    actif = false
+    if (timer) clearTimeout(timer)
+    for (const col of COLLECTIONS_TEMPS_REEL) {
+      client.collection(col).unsubscribe('*').catch(() => {})
+    }
+  }
+}

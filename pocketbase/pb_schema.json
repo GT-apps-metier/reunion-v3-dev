@@ -1,11 +1,11 @@
 [
   {
     "id": "_pb_users_auth_",
-    "listRule": "id = @request.auth.id",
-    "viewRule": "id = @request.auth.id",
-    "createRule": "",
-    "updateRule": "id = @request.auth.id",
-    "deleteRule": "id = @request.auth.id",
+    "listRule": "id = @request.auth.id || @request.auth.role = \"Super Admin\"",
+    "viewRule": "id = @request.auth.id || @request.auth.role = \"Super Admin\"",
+    "createRule": "@request.auth.role = \"Super Admin\"",
+    "updateRule": "@request.auth.role = \"Super Admin\" || (id = @request.auth.id && (@request.body.role:isset = false || @request.body.role = role) && (@request.body.siteId:isset = false || @request.body.siteId = siteId))",
+    "deleteRule": "@request.auth.role = \"Super Admin\"",
     "name": "users",
     "type": "auth",
     "fields": [

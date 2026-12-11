@@ -9,9 +9,9 @@ import type {
  * Client PocketBase officiel pour l'application GT Logistics — Réunions & Pilotage.
  * Aligné sur le socle VGP (instance dédiée sur serveur interne Dell / CasaOS / Proxmox).
  */
-const URL_POCKETBASE =
-  (import.meta.env.VITE_POCKETBASE_URL as string | undefined) ||
-  (import.meta.env.PROD ? window.location.origin : '')
+const URL_POCKETBASE = import.meta.env.PROD
+  ? window.location.origin
+  : (import.meta.env.VITE_POCKETBASE_URL as string | undefined) || ''
 
 export const pocketbaseActif = Boolean(URL_POCKETBASE && URL_POCKETBASE.trim().length > 0)
 

@@ -1,12 +1,16 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { Toaster } from 'sonner'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast, Toaster } from 'sonner'
 import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
 import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
 import { ModalProfil } from './composants/mise-en-page/ModalProfil'
 import { NavigationLaterale } from './composants/mise-en-page/NavigationLaterale'
 import { deconnecterPocketBase, restaurerSessionPocketBase } from './services/clientPocketBase'
 import { obtenirPermissionsRole } from './services/permissionsRoles'
-import { chargerDonneesSite, type DonneesSiteReunions } from './services/serviceReunions'
+import {
+  chargerDonneesSite,
+  sabonnerTempsReel,
+  type DonneesSiteReunions,
+} from './services/serviceReunions'
 import type { OngletNavigation, RoleUtilisateur, Site, UtilisateurSession } from './types/reunions'
 
 const VueTableauDeBord = lazy(() =>
@@ -79,6 +83,7 @@ export default function App() {
     () => restaurerSessionPocketBase(INSTANCE_SIEGE.id)?.role === 'Super Admin',
   )
   const [donnees, setDonnees] = useState<DonneesSiteReunions>(DONNEES_INITIALES)
+  const alerteAfficheeRef = useRef<string | null>(null)
 
   const permissions = useMemo(
     () => (session ? obtenirPermissionsRole(session.role) : null),
@@ -107,6 +112,54 @@ export default function App() {
   useEffect(() => {
     void rafraichirDonnees()
   }, [rafraichirDonnees])
+
+  useEffect(() => {
+    if (!session) return
+    return sabonnerTempsReel(siteActifId, () => {
+      void rafraichirDonnees()
+    })
+  }, [session, siteActifId, rafraichirDonnees])
+
+  useEffect(() => {
+    if (!session || !permissions) return
+    const cleAlerte = `${session.email}_${siteActifId}`
+    if (alerteAfficheeRef.current === cleAlerte) return
+    if (donnees.actions.length === 0 && donnees.conges.length === 0) return
+
+    const aujourdHui = new Date().toISOString().slice(0, 10)
+    const actionsEnRetard = donnees.actions.filter(
+      (a) =>
+        Boolean(a.echeance) &&
+        a.echeance! < aujourdHui &&
+        a.statut !== 'completed' &&
+        a.statut !== 'cancelled',
+    ).length
+    const congesAValider = permissions.peutValiderConges
+      ? donnees.conges.filter((c) => c.statut === 'pending').length
+      : 0
+
+    if (actionsEnRetard === 0 && congesAValider === 0) return
+    alerteAfficheeRef.current = cleAlerte
+
+    if (actionsEnRetard > 0) {
+      toast.warning(`${actionsEnRetard} action(s) en retard à relancer`, {
+        action: {
+          label: 'Voir le plan',
+          onClick: () => setOngletActif('actions'),
+        },
+        duration: 7000,
+      })
+    }
+    if (congesAValider > 0) {
+      toast.info(`${congesAValider} demande(s) de congés en attente de validation N+1`, {
+        action: {
+          label: 'Valider',
+          onClick: () => setOngletActif('conges'),
+        },
+        duration: 7000,
+      })
+    }
+  }, [session, permissions, siteActifId, donnees.actions, donnees.conges])
 
   const badges = useMemo<Partial<Record<OngletNavigation, number>>>(() => {
     const actionsOuvertes = donnees.actions.filter(
@@ -218,6 +271,7 @@ export default function App() {
               session={session}
               siteId={siteActifId}
               notes={donnees.notes}
+              collaborateurs={donnees.collaborateurs}
               onRafraichir={rafraichirDonnees}
             />
           )}

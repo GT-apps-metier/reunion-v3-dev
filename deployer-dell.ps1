@@ -4,7 +4,7 @@
   vers le partage réseau CasaOS (\\192.168.1.171\pb_public_reunions) sans SSH.
 #>
 param(
-  [string]$PartageReseau = "\\192.168.1.171\pb_public_reunions"
+  [string]$PartageReseau = "\\192.168.1.171\pb_public"
 )
 
 Write-Host "1/2 Compilation de production (npm run build)..." -ForegroundColor Cyan
