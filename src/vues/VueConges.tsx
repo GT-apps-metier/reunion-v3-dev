@@ -228,7 +228,8 @@ export function VueConges({
     toast.success(`Bande horaire « ${nouvelle.nom} » ajoutée au site`)
   }
 
-  const anneeCourante = new Date().toISOString().slice(0, 4)
+  const [aujourdHui] = useState(() => new Date().toISOString().slice(0, 10))
+  const anneeCourante = aujourdHui.slice(0, 4)
   const joursModulationUtilisesCollab = useMemo(() => {
     if (!collaborateurId) return 0
     return conges
@@ -245,7 +246,6 @@ export function VueConges({
       )
   }, [conges, collaborateurId, anneeCourante])
 
-  const aujourdHui = new Date().toISOString().slice(0, 10)
   const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])
 
   const absentsAujourdhui = useMemo(

@@ -29,7 +29,7 @@ interface VueTableauDeBordProps {
  */
 export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTableauDeBordProps) {
   const [modeTv, setModeTv] = useState(false)
-  const aujourdHui = new Date().toISOString().slice(0, 10)
+  const [aujourdHui] = useState(() => new Date().toISOString().slice(0, 10))
   const absentsAujourdhui = donnees.conges.filter(
     (c) => c.statut === 'approved' && c.dateDebut <= aujourdHui && c.dateFin >= aujourdHui,
   )

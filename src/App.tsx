@@ -110,8 +110,15 @@ export default function App() {
   }, [session, siteActifId])
 
   useEffect(() => {
-    void rafraichirDonnees()
-  }, [rafraichirDonnees])
+    if (!session) return
+    let actif = true
+    void chargerDonneesSite(siteActifId).then((res) => {
+      if (actif) setDonnees(res)
+    })
+    return () => {
+      actif = false
+    }
+  }, [session, siteActifId])
 
   useEffect(() => {
     if (!session) return

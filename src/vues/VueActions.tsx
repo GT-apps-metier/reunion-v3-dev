@@ -88,7 +88,7 @@ export function VueActions({
   const [echeance, setEcheance] = useState('')
   const [priorite, setPriorite] = useState<PrioriteAction>('normale')
 
-  const aujourdHui = new Date().toISOString().slice(0, 10)
+  const [aujourdHui] = useState(() => new Date().toISOString().slice(0, 10))
   const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])
 
   const stats = useMemo(() => {
