@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   AlertTriangle,
   Building2,
@@ -22,11 +22,13 @@ import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
 import {
   BANDES_DEFAUT,
+  CONFIG_SITE_DEFAUT,
+  chargerConfigSite,
+  enregistrerConfigSite,
   estimerJoursModulationAnnuels,
-  lireConfigHorairesSite,
-  sauvegarderConfigHorairesSite,
   type BandeHoraireSite,
-  type ConfigHorairesSite,
+  type ConfigCompleteSite,
+  type FermetureSite,
 } from '../services/serviceConfigSite'
 import { telechargerCsvExcel } from '../services/serviceExportCsv'
 import { creerConge, majStatutConge } from '../services/serviceReunions'
@@ -74,26 +76,6 @@ function calculerJoursOuvres(debutIso: string, finIso: string, demiJournee: bool
   return Math.max(0.5, jours)
 }
 
-interface FermetureSite {
-  id: string
-  libelle: string
-  dateDebut: string
-  dateFin: string
-}
-
-function lireFermeturesSite(siteId: string): FermetureSite[] {
-  try {
-    const brut = localStorage.getItem(`gt_conges_fermetures_${siteId}`)
-    if (brut) {
-      const parsed = JSON.parse(brut) as FermetureSite[]
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch {
-    // ignore
-  }
-  return []
-}
-
 function decalageMois(moisIso: string, delta: number): string {
   const [an, mois] = moisIso.split('-').map(Number)
   const d = new Date(an, mois - 1 + delta, 1)
@@ -119,16 +101,6 @@ function styleCelluleAbsence(
     return { bg: 'bg-sky-600 text-white font-bold', sigle: 'R' }
   }
   return { bg: 'bg-[#223A66] text-white font-bold', sigle: 'CP' }
-}
-
-function lireSeuilSite(siteId: string): number {
-  try {
-    const val = Number(localStorage.getItem(`gt_conges_seuil_${siteId}`))
-    if (val >= 5 && val <= 60) return val
-  } catch {
-    // ignore
-  }
-  return 20
 }
 
 function ajouterJoursIso(jours: number): string {
@@ -158,20 +130,36 @@ export function VueConges({
   const [filtreStatut, setFiltreStatut] = useState<'tous' | 'pending' | 'approved' | 'rejected'>('tous')
   const [filtreCollab, setFiltreCollab] = useState<string>('')
   const [moisCalendrier, setMoisCalendrier] = useState(() => new Date().toISOString().slice(0, 7))
-  const [seuilPct, setSeuilPct] = useState<number>(() => lireSeuilSite(siteId))
-  const [fermetures, setFermetures] = useState<FermetureSite[]>(() => lireFermeturesSite(siteId))
+  const [configSite, setConfigSite] = useState<ConfigCompleteSite>(CONFIG_SITE_DEFAUT)
   const [fermetureOuverte, setFermetureOuverte] = useState(false)
   const [fermLibelle, setFermLibelle] = useState('')
   const [fermDebut, setFermDebut] = useState('')
   const [fermFin, setFermFin] = useState('')
 
-  const sauvegarderFermetures = (liste: FermetureSite[]) => {
-    setFermetures(liste)
-    try {
-      localStorage.setItem(`gt_conges_fermetures_${siteId}`, JSON.stringify(liste))
-    } catch {
-      // ignore
+  useEffect(() => {
+    let actif = true
+    void chargerConfigSite(siteId).then((cfg) => {
+      if (actif) setConfigSite(cfg)
+    })
+    return () => {
+      actif = false
     }
+  }, [siteId])
+
+  const seuilPct = configSite.seuilAbsencePct
+  const fermetures = configSite.fermetures
+
+  const majConfigSite = (maj: ConfigCompleteSite) => {
+    setConfigSite(maj)
+    void enregistrerConfigSite(siteId, maj)
+  }
+
+  const sauvegarderFermetures = (liste: FermetureSite[]) => {
+    majConfigSite({ ...configSite, fermetures: liste })
+  }
+
+  const majSeuilSite = (nouveauSeuil: number) => {
+    majConfigSite({ ...configSite, seuilAbsencePct: nouveauSeuil })
   }
 
   const ajouterFermeture = (e: FormEvent) => {
@@ -195,7 +183,6 @@ export function VueConges({
     toast.info('Fermeture supprimée')
   }
 
-  const [configSite, setConfigSite] = useState<ConfigHorairesSite>(() => lireConfigHorairesSite(siteId))
   const [configOuverte, setConfigOuverte] = useState(false)
   const [nouvelleBandeNom, setNouvelleBandeNom] = useState('')
   const [nouvelleBandeHoraires, setNouvelleBandeHoraires] = useState('')
@@ -222,11 +209,6 @@ export function VueConges({
   )
   const bandeCourante = bandesActives.find((b) => b.id === bandeHoraireId)
   const demiJournee = bandeHoraireId === 'heures' || Boolean(bandeCourante?.estDemiJournee)
-
-  const majConfigSite = (maj: ConfigHorairesSite) => {
-    setConfigSite(maj)
-    sauvegarderConfigHorairesSite(siteId, maj)
-  }
 
   const ajouterBandeSite = (e: FormEvent) => {
     e.preventDefault()
@@ -262,15 +244,6 @@ export function VueConges({
         0,
       )
   }, [conges, collaborateurId, anneeCourante])
-
-  const majSeuilSite = (nouveauSeuil: number) => {
-    setSeuilPct(nouveauSeuil)
-    try {
-      localStorage.setItem(`gt_conges_seuil_${siteId}`, String(nouveauSeuil))
-    } catch {
-      // ignore
-    }
-  }
 
   const aujourdHui = new Date().toISOString().slice(0, 10)
   const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])

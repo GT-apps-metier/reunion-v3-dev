@@ -2539,5 +2539,96 @@
     "created": "2026-12-09 19:50:47.120Z",
     "updated": "2026-12-09 19:50:47.120Z",
     "system": false
+  },
+  {
+    "id": "pbc_site_settings_gt",
+    "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
+    "deleteRule": "@request.auth.role = \"Super Admin\"",
+    "name": "site_settings",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text_ss_siteid",
+        "max": 0,
+        "min": 0,
+        "name": "siteId",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "num_ss_seuil",
+        "max": 100,
+        "min": 5,
+        "name": "seuilAbsencePct",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json_ss_bandes",
+        "maxSize": 0,
+        "name": "bandes",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json_ss_modulation",
+        "maxSize": 0,
+        "name": "modulation",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json_ss_fermetures",
+        "maxSize": 0,
+        "name": "fermetures",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_site_settings_siteId ON site_settings (siteId)"
+    ],
+    "system": false
   }
 ]

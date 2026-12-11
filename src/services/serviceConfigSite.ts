@@ -1,7 +1,12 @@
+import { pb, pocketbaseActif } from './clientPocketBase'
+
 /**
- * Configuration opérationnelle propre à chaque site GT Logistics :
- * - Bandes horaires / shifts actifs sur le site (Journée, Matin, Après-midi, Nuit, Coupé, sur-mesure)
- * - Règle de modulation / banque d'heures (ex. +20 min/jour -> ~10 jours de fermeture site/an)
+ * Configuration opérationnelle propre à chaque site GT Logistics,
+ * persistée en base PocketBase (collection `site_settings`) :
+ * - Bandes horaires / shifts actifs sur le site
+ * - Règle de modulation / banque d'heures
+ * - Seuil d'alerte d'absence (%)
+ * - Fermetures du site hébergeur / client
  */
 
 export type CategorieShift = 'journee' | 'matin' | 'apres_midi' | 'nuit' | 'coupe' | 'autre'
@@ -22,9 +27,18 @@ export interface RegleModulationSite {
   libelleCompteur: string
 }
 
-export interface ConfigHorairesSite {
+export interface FermetureSite {
+  id: string
+  libelle: string
+  dateDebut: string
+  dateFin: string
+}
+
+export interface ConfigCompleteSite {
+  seuilAbsencePct: number
   bandes: BandeHoraireSite[]
   modulation: RegleModulationSite
+  fermetures: FermetureSite[]
 }
 
 export const BANDES_DEFAUT: BandeHoraireSite[] = [
@@ -42,34 +56,66 @@ export const MODULATION_DEFAUT: RegleModulationSite = {
   libelleCompteur: 'Modulation / Fermeture site',
 }
 
-function cleConfig(siteId: string): string {
-  return `gt_config_horaires_${siteId}`
+export const CONFIG_SITE_DEFAUT: ConfigCompleteSite = {
+  seuilAbsencePct: 20,
+  bandes: BANDES_DEFAUT,
+  modulation: MODULATION_DEFAUT,
+  fermetures: [],
 }
 
-export function lireConfigHorairesSite(siteId: string): ConfigHorairesSite {
+/** Charge la configuration opérationnelle du site depuis PocketBase (`site_settings`) */
+export async function chargerConfigSite(siteId: string): Promise<ConfigCompleteSite> {
+  if (!pocketbaseActif || !pb) return CONFIG_SITE_DEFAUT
   try {
-    const brut = localStorage.getItem(cleConfig(siteId))
-    if (brut) {
-      const parsed = JSON.parse(brut) as Partial<ConfigHorairesSite>
-      return {
-        bandes: Array.isArray(parsed.bandes) && parsed.bandes.length > 0 ? parsed.bandes : BANDES_DEFAUT,
-        modulation: { ...MODULATION_DEFAUT, ...(parsed.modulation ?? {}) },
-      }
+    const filtre = `siteId = "${siteId.replace(/"/g, '')}"`
+    const liste = await pb.collection('site_settings').getFullList({ filter: filtre })
+    if (liste.length === 0) return CONFIG_SITE_DEFAUT
+    const rec = liste[0]
+    return {
+      seuilAbsencePct:
+        typeof rec.seuilAbsencePct === 'number' && rec.seuilAbsencePct >= 5
+          ? rec.seuilAbsencePct
+          : 20,
+      bandes:
+        Array.isArray(rec.bandes) && rec.bandes.length > 0
+          ? (rec.bandes as BandeHoraireSite[])
+          : BANDES_DEFAUT,
+      modulation:
+        rec.modulation && typeof rec.modulation === 'object'
+          ? { ...MODULATION_DEFAUT, ...(rec.modulation as Partial<RegleModulationSite>) }
+          : MODULATION_DEFAUT,
+      fermetures: Array.isArray(rec.fermetures) ? (rec.fermetures as FermetureSite[]) : [],
     }
   } catch {
-    // fallback défaut
-  }
-  return {
-    bandes: BANDES_DEFAUT,
-    modulation: MODULATION_DEFAUT,
+    return CONFIG_SITE_DEFAUT
   }
 }
 
-export function sauvegarderConfigHorairesSite(siteId: string, config: ConfigHorairesSite): void {
+/** Enregistre la configuration opérationnelle du site en base PocketBase (`site_settings`) */
+export async function enregistrerConfigSite(
+  siteId: string,
+  config: ConfigCompleteSite,
+): Promise<boolean> {
+  if (!pocketbaseActif || !pb) return false
   try {
-    localStorage.setItem(cleConfig(siteId), JSON.stringify(config))
-  } catch {
-    // Ignore quota localStorage
+    const filtre = `siteId = "${siteId.replace(/"/g, '')}"`
+    const liste = await pb.collection('site_settings').getFullList({ filter: filtre })
+    const payload = {
+      siteId,
+      seuilAbsencePct: config.seuilAbsencePct,
+      bandes: config.bandes,
+      modulation: config.modulation,
+      fermetures: config.fermetures,
+    }
+    if (liste.length > 0) {
+      await pb.collection('site_settings').update(liste[0].id, payload)
+    } else {
+      await pb.collection('site_settings').create(payload)
+    }
+    return true
+  } catch (err) {
+    console.warn('Sauvegarde site_settings PocketBase ignorée (collection non importée ?):', err)
+    return false
   }
 }
 
