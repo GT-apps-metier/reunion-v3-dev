@@ -10,6 +10,7 @@ import {
   Download,
   List,
   Plus,
+  Settings2,
   ShieldAlert,
   Trash2,
   Users,
@@ -17,6 +18,13 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
+import {
+  estimerJoursModulationAnnuels,
+  lireConfigHorairesSite,
+  sauvegarderConfigHorairesSite,
+  type BandeHoraireSite,
+  type ConfigHorairesSite,
+} from '../services/serviceConfigSite'
 import { telechargerCsvExcel } from '../services/serviceExportCsv'
 import { creerConge, majStatutConge } from '../services/serviceReunions'
 import type { Collaborateur, DemandeConge, TypeConge } from '../types/reunions'
@@ -63,16 +71,6 @@ function calculerJoursOuvres(debutIso: string, finIso: string, demiJournee: bool
   return Math.max(0.5, jours)
 }
 
-type BandeHoraire = 'journee' | 'matin' | 'apres_midi' | 'nuit' | 'heures'
-
-const BANDES_HORAIRES: { id: BandeHoraire; label: string; badge: string; demi: boolean }[] = [
-  { id: 'journee', label: 'Journée complète', badge: '', demi: false },
-  { id: 'matin', label: 'Matin (05h–13h)', badge: 'Matin 05h-13h', demi: true },
-  { id: 'apres_midi', label: 'Après-midi (13h–21h)', badge: 'Après-midi 13h-21h', demi: true },
-  { id: 'nuit', label: 'Nuit (21h–05h)', badge: 'Nuit 21h-05h', demi: false },
-  { id: 'heures', label: 'Créneau horaire', badge: 'Heures', demi: true },
-]
-
 interface FermetureSite {
   id: string
   libelle: string
@@ -101,8 +99,17 @@ function decalageMois(moisIso: string, delta: number): string {
 
 const INITIALES_JOURS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 
-function styleCelluleAbsence(type: string, statut: string): { bg: string; sigle: string } {
+function estCongeModulation(motif?: string | null): boolean {
+  return Boolean(motif && motif.includes('[Modulation]'))
+}
+
+function styleCelluleAbsence(
+  type: string,
+  statut: string,
+  motif?: string | null,
+): { bg: string; sigle: string } {
   if (statut === 'pending') return { bg: 'bg-amber-300 text-amber-950 font-bold', sigle: '?' }
+  if (estCongeModulation(motif)) return { bg: 'bg-teal-600 text-white font-bold', sigle: 'BH' }
   if (type === 'maladie') return { bg: 'bg-[#B82F29] text-white font-bold', sigle: 'M' }
   if (type === 'formation') return { bg: 'bg-purple-600 text-white font-bold', sigle: 'F' }
   if (type.includes('rtt') || type.includes('recuperation')) {
@@ -185,17 +192,69 @@ export function VueConges({
     toast.info('Fermeture supprimée')
   }
 
+  const [configSite, setConfigSite] = useState<ConfigHorairesSite>(() => lireConfigHorairesSite(siteId))
+  const [configOuverte, setConfigOuverte] = useState(false)
+  const [nouvelleBandeNom, setNouvelleBandeNom] = useState('')
+  const [nouvelleBandeHoraires, setNouvelleBandeHoraires] = useState('')
+  const [nouvelleBandeDemi, setNouvelleBandeDemi] = useState(false)
+
   const [formulaireOuvert, setFormulaireOuvert] = useState(false)
   const [collaborateurId, setCollaborateurId] = useState('')
   const [type, setType] = useState<TypeConge>('conges_payes')
   const [dateDebut, setDateDebut] = useState('')
   const [dateFin, setDateFin] = useState('')
-  const [bandeHoraire, setBandeHoraire] = useState<BandeHoraire>('journee')
+  const [bandeHoraireId, setBandeHoraireId] = useState<string>('journee')
   const [heureDebut, setHeureDebut] = useState('08:00')
   const [heureFin, setHeureFin] = useState('12:00')
+  const [imputerModulation, setImputerModulation] = useState(false)
   const [motif, setMotif] = useState('')
 
-  const demiJournee = bandeHoraire === 'matin' || bandeHoraire === 'apres_midi' || bandeHoraire === 'heures'
+  const bandesActives = useMemo(
+    () => configSite.bandes.filter((b) => b.actif),
+    [configSite.bandes],
+  )
+  const bandeCourante = bandesActives.find((b) => b.id === bandeHoraireId)
+  const demiJournee = bandeHoraireId === 'heures' || Boolean(bandeCourante?.estDemiJournee)
+
+  const majConfigSite = (maj: ConfigHorairesSite) => {
+    setConfigSite(maj)
+    sauvegarderConfigHorairesSite(siteId, maj)
+  }
+
+  const ajouterBandeSite = (e: FormEvent) => {
+    e.preventDefault()
+    if (!nouvelleBandeNom.trim() || !nouvelleBandeHoraires.trim()) return
+    const nouvelle: BandeHoraireSite = {
+      id: `shift_${Date.now()}`,
+      nom: nouvelleBandeNom.trim(),
+      horaires: nouvelleBandeHoraires.trim(),
+      categorie: 'autre',
+      estDemiJournee: nouvelleBandeDemi,
+      actif: true,
+    }
+    majConfigSite({ ...configSite, bandes: [...configSite.bandes, nouvelle] })
+    setNouvelleBandeNom('')
+    setNouvelleBandeHoraires('')
+    setNouvelleBandeDemi(false)
+    toast.success(`Bande horaire « ${nouvelle.nom} » ajoutée au site`)
+  }
+
+  const anneeCourante = new Date().toISOString().slice(0, 4)
+  const joursModulationUtilisesCollab = useMemo(() => {
+    if (!collaborateurId) return 0
+    return conges
+      .filter(
+        (c) =>
+          c.collaborateurId === collaborateurId &&
+          c.statut !== 'rejected' &&
+          c.dateDebut.startsWith(anneeCourante) &&
+          estCongeModulation(c.motif),
+      )
+      .reduce(
+        (acc, c) => acc + (c.dureeJours || calculerJoursOuvres(c.dateDebut, c.dateFin, c.demiJournee)),
+        0,
+      )
+  }, [conges, collaborateurId, anneeCourante])
 
   const majSeuilSite = (nouveauSeuil: number) => {
     setSeuilPct(nouveauSeuil)
@@ -313,26 +372,32 @@ export function VueConges({
     e.preventDefault()
     if (!collaborateurId || !dateDebut) return
     const fin = dateFin || dateDebut
+    const prefixeModulation = imputerModulation ? '[Modulation]' : ''
     const prefixeBande =
-      bandeHoraire === 'heures'
+      bandeHoraireId === 'heures'
         ? `[${heureDebut}-${heureFin}]`
-        : BANDES_HORAIRES.find((b) => b.id === bandeHoraire)?.badge
-          ? `[${BANDES_HORAIRES.find((b) => b.id === bandeHoraire)!.badge}]`
+        : bandeCourante && bandeCourante.id !== 'journee'
+          ? `[${bandeCourante.nom} ${bandeCourante.horaires}]`
           : ''
-    const motifFinal = [prefixeBande, motif.trim()].filter(Boolean).join(' ')
+    const motifFinal = [prefixeModulation, prefixeBande, motif.trim()].filter(Boolean).join(' ')
     await creerConge(siteId, {
       collaborateurId,
-      type,
+      type: imputerModulation ? 'rtt' : type,
       dateDebut,
       dateFin: fin,
       demiJournee,
       dureeJours: dureeCalculee || 1,
       motif: motifFinal,
     })
-    toast.success(`Demande enregistrée (${dureeCalculee || 1} j ouvré(s))`)
+    toast.success(
+      imputerModulation
+        ? `Absence imputée sur ${configSite.modulation.libelleCompteur} (${dureeCalculee || 1} j)`
+        : `Demande enregistrée (${dureeCalculee || 1} j ouvré(s))`,
+    )
     setDateDebut('')
     setDateFin('')
-    setBandeHoraire('journee')
+    setBandeHoraireId('journee')
+    setImputerModulation(false)
     setMotif('')
     setFormulaireOuvert(false)
     await onRafraichir()
@@ -378,18 +443,38 @@ export function VueConges({
           </div>
 
           {peutValider && (
-            <button
-              type="button"
-              onClick={() => setFermetureOuverte((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                fermetureOuverte
-                  ? 'border-[#223A66] bg-[#223A66] text-white'
-                  : 'border-[#D3D8E0] bg-white text-[#223A66] hover:bg-[#F2F4F7]'
-              }`}
-            >
-              <Building2 className="h-3.5 w-3.5" />
-              Fermetures site ({fermetures.length})
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfigOuverte((v) => !v)
+                  setFermetureOuverte(false)
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  configOuverte
+                    ? 'border-[#223A66] bg-[#223A66] text-white'
+                    : 'border-[#D3D8E0] bg-white text-[#223A66] hover:bg-[#F2F4F7]'
+                }`}
+              >
+                <Settings2 className="h-3.5 w-3.5" />
+                Horaires &amp; Modulation
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFermetureOuverte((v) => !v)
+                  setConfigOuverte(false)
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  fermetureOuverte
+                    ? 'border-[#223A66] bg-[#223A66] text-white'
+                    : 'border-[#D3D8E0] bg-white text-[#223A66] hover:bg-[#F2F4F7]'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                Fermetures site ({fermetures.length})
+              </button>
+            </>
           )}
 
           <button
@@ -496,6 +581,192 @@ export function VueConges({
           </div>
         </div>
       </div>
+
+      {/* Panneau de configuration Horaires & Modulation propre au site */}
+      {configOuverte && peutValider && (
+        <div className="space-y-4 rounded-xl border border-[#223A66]/25 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#223A66]">
+              <Settings2 className="h-4 w-4 text-[#B82F29]" />
+              <span>Configuration Horaires, Shifts &amp; Modulation du site</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfigOuverte(false)}
+              className="text-xs font-semibold text-[#5D6F8F] hover:text-[#223A66]"
+            >
+              Fermer
+            </button>
+          </div>
+
+          {/* 1. Règle de modulation / banque d'heures */}
+          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#223A66]">
+                <input
+                  type="checkbox"
+                  checked={configSite.modulation.actif}
+                  onChange={(e) =>
+                    majConfigSite({
+                      ...configSite,
+                      modulation: { ...configSite.modulation, actif: e.target.checked },
+                    })
+                  }
+                />
+                Activer le compteur Modulation / Fermeture site (ex. +20 min/j → 10 j/an)
+              </label>
+              {configSite.modulation.actif && (
+                <span className="rounded-full bg-teal-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  Estimation : ~{estimerJoursModulationAnnuels(configSite.modulation.minutesParJour)} j/an
+                </span>
+              )}
+            </div>
+
+            {configSite.modulation.actif && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#5D6F8F]">
+                    Minutes en plus / jour
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={configSite.modulation.minutesParJour}
+                    onChange={(e) => {
+                      const mins = Number(e.target.value)
+                      majConfigSite({
+                        ...configSite,
+                        modulation: {
+                          ...configSite.modulation,
+                          minutesParJour: mins,
+                          joursAnnuels: Math.round(estimerJoursModulationAnnuels(mins)),
+                        },
+                      })
+                    }}
+                    className="w-full rounded-lg border border-[#D3D8E0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#223A66]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#5D6F8F]">
+                    Jours de fermeture / an (compteur)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    step={0.5}
+                    value={configSite.modulation.joursAnnuels}
+                    onChange={(e) =>
+                      majConfigSite({
+                        ...configSite,
+                        modulation: { ...configSite.modulation, joursAnnuels: Number(e.target.value) },
+                      })
+                    }
+                    className="w-full rounded-lg border border-[#D3D8E0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#223A66]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#5D6F8F]">
+                    Nom du compteur
+                  </label>
+                  <input
+                    value={configSite.modulation.libelleCompteur}
+                    onChange={(e) =>
+                      majConfigSite({
+                        ...configSite,
+                        modulation: { ...configSite.modulation, libelleCompteur: e.target.value },
+                      })
+                    }
+                    className="w-full rounded-lg border border-[#D3D8E0] bg-white px-2.5 py-1.5 text-xs text-[#223A66]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Bandes horaires / shifts actifs sur ce site */}
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-[#223A66]">
+              Bandes horaires / shifts actifs sur ce site ({bandesActives.length} actifs)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {configSite.bandes.map((b) => (
+                <div
+                  key={b.id}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                    b.actif
+                      ? 'border-[#223A66]/30 bg-[#F2F4F7] text-[#223A66]'
+                      : 'border-[#D3D8E0] bg-white text-[#5D6F8F] opacity-60'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={b.actif}
+                    onChange={(e) =>
+                      majConfigSite({
+                        ...configSite,
+                        bandes: configSite.bandes.map((x) =>
+                          x.id === b.id ? { ...x, actif: e.target.checked } : x,
+                        ),
+                      })
+                    }
+                  />
+                  <span className="font-semibold">{b.nom}</span>
+                  <span className="text-[11px] text-[#5D6F8F]">{b.horaires}</span>
+                  {b.id.startsWith('shift_') && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        majConfigSite({
+                          ...configSite,
+                          bandes: configSite.bandes.filter((x) => x.id !== b.id),
+                        })
+                      }
+                      className="text-[#5D6F8F] hover:text-[#B82F29]"
+                      title="Supprimer ce shift"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <form onSubmit={ajouterBandeSite} className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-12">
+              <input
+                required
+                value={nouvelleBandeNom}
+                onChange={(e) => setNouvelleBandeNom(e.target.value)}
+                placeholder="Nouveau shift (ex. Coupé Quai, Week-end...)"
+                className="rounded-lg border border-[#D3D8E0] px-2.5 py-1.5 text-xs text-[#223A66] sm:col-span-4"
+              />
+              <input
+                required
+                value={nouvelleBandeHoraires}
+                onChange={(e) => setNouvelleBandeHoraires(e.target.value)}
+                placeholder="Horaires (ex. 06h00–10h00 / 14h00–18h00)"
+                className="rounded-lg border border-[#D3D8E0] px-2.5 py-1.5 text-xs text-[#223A66] sm:col-span-4"
+              />
+              <label className="inline-flex items-center gap-1.5 text-xs text-[#223A66] sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={nouvelleBandeDemi}
+                  onChange={(e) => setNouvelleBandeDemi(e.target.checked)}
+                />
+                ½ journée
+              </label>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#223A66] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1a2d50] sm:col-span-2"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Ajouter
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Panneau de gestion des fermetures du site hébergeur */}
       {fermetureOuverte && peutValider && (
@@ -639,7 +910,7 @@ export function VueConges({
             </div>
           </div>
 
-          {/* Raccourcis de période + Bandes d'heures / créneaux site */}
+          {/* Raccourcis de période + Bandes d'heures configurées sur le site */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-[#5D6F8F]">Raccourcis :</span>
             <button
@@ -665,24 +936,36 @@ export function VueConges({
               Semaine prochaine (5 j)
             </button>
             <span className="mx-1 text-[#D3D8E0]">|</span>
-            <span className="font-semibold text-[#5D6F8F]">Bande horaire :</span>
-            {BANDES_HORAIRES.map((b) => (
+            <span className="font-semibold text-[#5D6F8F]">Shift / Bande site :</span>
+            {bandesActives.map((b) => (
               <button
                 key={b.id}
                 type="button"
-                onClick={() => setBandeHoraire(b.id)}
+                onClick={() => setBandeHoraireId(b.id)}
+                title={b.horaires}
                 className={`rounded-md px-2 py-1 font-semibold transition ${
-                  bandeHoraire === b.id
+                  bandeHoraireId === b.id
                     ? 'bg-[#223A66] text-white'
                     : 'bg-[#F2F4F7] text-[#223A66] hover:bg-[#D3D8E0]/60'
                 }`}
               >
-                {b.label}
+                {b.nom}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setBandeHoraireId('heures')}
+              className={`rounded-md px-2 py-1 font-semibold transition ${
+                bandeHoraireId === 'heures'
+                  ? 'bg-[#223A66] text-white'
+                  : 'bg-[#F2F4F7] text-[#223A66] hover:bg-[#D3D8E0]/60'
+              }`}
+            >
+              Heures précises
+            </button>
           </div>
 
-          {bandeHoraire === 'heures' && (
+          {bandeHoraireId === 'heures' && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#F2F4F7] p-2.5 text-xs">
               <Clock className="h-3.5 w-3.5 text-[#223A66]" />
               <span className="font-semibold text-[#223A66]">Créneau précis :</span>
@@ -699,6 +982,26 @@ export function VueConges({
                 onChange={(e) => setHeureFin(e.target.value)}
                 className="rounded-md border border-[#D3D8E0] bg-white px-2 py-1 text-xs text-[#223A66]"
               />
+            </div>
+          )}
+
+          {/* Compteur Modulation / Fermeture site */}
+          {configSite.modulation.actif && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/60 px-3 py-2 text-xs">
+              <label className="inline-flex items-center gap-2 font-semibold text-[#223A66]">
+                <input
+                  type="checkbox"
+                  checked={imputerModulation}
+                  onChange={(e) => setImputerModulation(e.target.checked)}
+                />
+                Imputer sur « {configSite.modulation.libelleCompteur} » (préserve les CP légaux)
+              </label>
+              {collaborateurId && (
+                <span className="font-bold text-teal-800">
+                  Solde {anneeCourante} : {joursModulationUtilisesCollab} / {configSite.modulation.joursAnnuels} j utilisés
+                  {' '}(reste {Math.max(0, configSite.modulation.joursAnnuels - joursModulationUtilisesCollab)} j)
+                </span>
+              )}
             </div>
           )}
 
@@ -729,12 +1032,23 @@ export function VueConges({
 
           {/* Alerte fermeture site hébergeur */}
           {fermeturesSaisie.length > 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-indigo-300 bg-indigo-50 p-3 text-xs text-indigo-950">
-              <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
-              <div>
-                <strong>Fermeture site hébergeur détectée :</strong> cette période chevauche{' '}
-                {fermeturesSaisie.map((f) => `« ${f.libelle} »`).join(', ')}.
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-300 bg-indigo-50 p-3 text-xs text-indigo-950">
+              <div className="flex items-start gap-2">
+                <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
+                <div>
+                  <strong>Fermeture site hébergeur détectée :</strong> cette période chevauche{' '}
+                  {fermeturesSaisie.map((f) => `« ${f.libelle} »`).join(', ')}.
+                </div>
               </div>
+              {configSite.modulation.actif && !imputerModulation && (
+                <button
+                  type="button"
+                  onClick={() => setImputerModulation(true)}
+                  className="rounded-md bg-teal-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-teal-700"
+                >
+                  Imputer sur Modulation (préserver CP)
+                </button>
+              )}
             </div>
           )}
 
@@ -862,6 +1176,9 @@ export function VueConges({
               <span className="h-3 w-3 rounded-xs bg-[#223A66]" /> CP
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-xs bg-teal-600" /> Modulation (BH)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 rounded-xs bg-sky-600" /> RTT / Récup
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -924,7 +1241,7 @@ export function VueConges({
                           c.dateDebut <= j.iso &&
                           c.dateFin >= j.iso,
                       )
-                      const styleAbs = abs ? styleCelluleAbsence(abs.type, abs.statut) : null
+                      const styleAbs = abs ? styleCelluleAbsence(abs.type, abs.statut, abs.motif) : null
                       return (
                         <td
                           key={j.iso}
