@@ -875,7 +875,7 @@ export function VueReunions({
           onClick={() => setReunionSelectionnee(null)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#D3D8E0] bg-white p-6 shadow-2xl"
+            className="gt-zone-impression max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#D3D8E0] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 border-b border-[#D3D8E0] pb-4">

@@ -118,10 +118,34 @@ html.dark textarea {
 @media print {
   aside,
   header,
+  nav,
   button {
     display: none !important;
   }
   body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  /* Quand une modale imprimable (Rapport Direction ou CR) est ouverte, n'imprimer QUE son contenu en pleine page */
+  body:has(.gt-zone-impression) * {
+    visibility: hidden !important;
+  }
+  body:has(.gt-zone-impression) .gt-zone-impression,
+  body:has(.gt-zone-impression) .gt-zone-impression * {
+    visibility: visible !important;
+  }
+  .gt-zone-impression {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
     background: #ffffff !important;
   }
 }

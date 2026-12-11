@@ -86,7 +86,7 @@ export function ModalRapportDirection({
       onClick={onFermer}
     >
       <div
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[#D3D8E0] bg-white shadow-2xl"
+        className="gt-zone-impression max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[#D3D8E0] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* En-tête exécutif GT Logistics */}
