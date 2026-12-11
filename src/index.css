@@ -60,6 +60,20 @@
   animation: gtFadeIn 180ms ease-out;
 }
 
+/* Accessibilité (A11y) : focus clavier haute visibilité & respect prefers-reduced-motion */
+:focus-visible {
+  outline: 2px solid #B82F29;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-vue-entree,
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Mode Sombre (Écran TV Point 15 & Équipe de nuit) */
 html.dark,
 html.dark body {

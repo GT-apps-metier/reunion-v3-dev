@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gt-reunions-v3'
+const CACHE_NAME = 'gt-reunions-v3.2'
 const ASSETS_CORE = ['/', '/index.html', '/manifest.json', '/icon-gt.svg']
 
 self.addEventListener('install', (event) => {
@@ -18,8 +18,39 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || event.request.url.includes('/api/')) return
+  const { request } = event
+  if (request.method !== 'GET') return
+  const url = new URL(request.url)
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/')) return
+
+  // Assets statiques hashés Vite : Cache-First pour un chargement instantané en entrepôt
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((res) => {
+            if (res.ok) {
+              const copie = res.clone()
+              caches.open(CACHE_NAME).then((c) => c.put(request, copie)).catch(() => {})
+            }
+            return res
+          }),
+      ),
+    )
+    return
+  }
+
+  // Navigation & autres ressources : Network-First avec fallback cache hors-ligne
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request)),
+    fetch(request)
+      .then((res) => {
+        if (res.ok && request.mode === 'navigate') {
+          const copie = res.clone()
+          caches.open(CACHE_NAME).then((c) => c.put('/index.html', copie)).catch(() => {})
+        }
+        return res
+      })
+      .catch(() => caches.match(request).then((m) => m || caches.match('/index.html'))),
   )
 })

@@ -22,6 +22,8 @@ export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionS
   const [motDePasse, setMotDePasse] = useState('')
   const [chargement, setChargement] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [tentativesEchouees, setTentativesEchouees] = useState(0)
+  const [verrouilleJusqua, setVerrouilleJusqua] = useState<number>(0)
 
   const gererOAuth = async (fournisseur: 'Microsoft' | 'Google') => {
     setErreur(null)
@@ -42,12 +44,20 @@ export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionS
 
   const gererConnexionEmail = async (e: FormEvent) => {
     e.preventDefault()
+    if (Date.now() < verrouilleJusqua) {
+      const sec = Math.ceil((verrouilleJusqua - Date.now()) / 1000)
+      setErreur(`Trop de tentatives échouées. Réessayez dans ${sec} seconde(s).`)
+      return
+    }
     setErreur(null)
     setChargement(true)
     try {
       if (pocketbaseActif) {
         const session = await connecterEmailPocketBase(email, motDePasse, siteId)
-        if (session) onConnexionReussie(session)
+        if (session) {
+          setTentativesEchouees(0)
+          onConnexionReussie(session)
+        }
       } else {
         onConnexionReussie({
           nom: email.split('@')[0] || 'Manager GT',
@@ -58,7 +68,15 @@ export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionS
         })
       }
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : 'Identifiants invalides.')
+      const nb = tentativesEchouees + 1
+      setTentativesEchouees(nb)
+      if (nb >= 5) {
+        setVerrouilleJusqua(Date.now() + 30_000)
+        setTentativesEchouees(0)
+        setErreur('5 échecs consécutifs : connexion temporairement verrouillée pendant 30 secondes.')
+      } else {
+        setErreur(err instanceof Error ? err.message : 'Identifiants invalides.')
+      }
     } finally {
       setChargement(false)
     }

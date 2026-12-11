@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   CheckSquare,
+  Download,
   Link2,
   Maximize2,
   MessageSquareText,
@@ -12,8 +13,10 @@ import {
   Users,
 } from 'lucide-react'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
 import { passerelleVgpActive } from '../services/clientPocketBase'
+import { telechargerCsvExcel } from '../services/serviceExportCsv'
 import type { DonneesSiteReunions } from '../services/serviceReunions'
 import type { OngletNavigation, Site, UtilisateurSession } from '../types/reunions'
 
@@ -64,6 +67,33 @@ export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTabl
     }))
 
   const derniereReunion = donnees.reunions[0]
+  const tauxAbsenteismeJour =
+    actifs.length > 0 ? Math.round((absentsAujourdhui.length / actifs.length) * 100) : 0
+
+  const exporterRapportDirection = () => {
+    const lignes: Array<Array<string | number>> = [
+      ['Site', `${site.nom} (${site.filiale})`],
+      ['Date du rapport', aujourdHui],
+      ['Effectif actif', actifs.length],
+      ['Absents du jour', `${absentsAujourdhui.length} (${tauxAbsenteismeJour}%)`],
+      ['Congés en attente N+1', congesEnAttente.length],
+      ['Actions totales', donnees.actions.length],
+      ['Actions ouvertes', actionsOuvertes.length],
+      ['Actions en retard', actionsEnRetard.length],
+      ['Taux de clôture actions', `${tauxCloture}%`],
+      ['Notes pré-réunion actives', notesActives.length],
+      ['Baromètre humeur (moyenne récente)', moyenneHumeur !== null ? `${moyenneHumeur} / 5` : 'N/A'],
+      ['Nombre de réunions enregistrées', donnees.reunions.length],
+      ['Dernière réunion', derniereReunion ? derniereReunion.date : 'Aucune'],
+      ['Dernier thème SSE', dernierRituelSse ? `${dernierRituelSse.semaineDebut}` : 'Non défini'],
+    ]
+    telechargerCsvExcel(
+      `rapport-direction-${site.code.toLowerCase()}-${aujourdHui}.csv`,
+      ['Indicateur Pilotage GT', 'Valeur'],
+      lignes,
+    )
+    toast.success('Rapport Direction (CSV Excel) téléchargé')
+  }
 
   return (
     <div className="space-y-6">
@@ -85,6 +115,14 @@ export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTabl
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={exporterRapportDirection}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              <Download className="h-4 w-4" />
+              Rapport Direction
+            </button>
             <button
               type="button"
               onClick={() => setModeTv((v) => !v)}
