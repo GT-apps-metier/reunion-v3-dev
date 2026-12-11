@@ -503,6 +503,14 @@ export async function majStatutConge(siteId: string, id: string, statut: StatutC
       status: statut,
       approved_at: statut === 'approved' ? new Date().toISOString() : '',
     })
+    const rec = pb.authStore.record
+    void enregistrerAudit({
+      siteId,
+      utilisateur: String(rec?.email ?? 'Manager'),
+      role: (rec?.role as RoleUtilisateur) || 'Manager de site',
+      action: statut === 'approved' ? 'Validation congé' : 'Refus congé',
+      cible: `leave_requests:${id}`,
+    })
     return
   }
   sauvegarderLocal(siteId, (d) => ({

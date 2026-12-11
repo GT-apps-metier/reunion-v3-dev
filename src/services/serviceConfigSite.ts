@@ -112,6 +112,18 @@ export async function enregistrerConfigSite(
     } else {
       await pb.collection('site_settings').create(payload)
     }
+    const rec = pb.authStore.record
+    void pb
+      .collection('audit_logs')
+      .create({
+        siteId,
+        utilisateur: String(rec?.email ?? 'Manager'),
+        role: String(rec?.role ?? 'Manager de site'),
+        action: 'Mise à jour config site (horaires/seuil/fermetures)',
+        cible: `site_settings:${siteId}`,
+        horodatage: new Date().toISOString(),
+      })
+      .catch(() => {})
     return true
   } catch (err) {
     console.warn('Sauvegarde site_settings PocketBase ignorée (collection non importée ?):', err)

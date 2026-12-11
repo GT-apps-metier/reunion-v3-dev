@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { toast, Toaster } from 'sonner'
+import { Toaster, toast } from 'sonner'
+import { ErrorBoundary } from './composants/communs/ErrorBoundary'
 import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
 import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
 import { ModalProfil } from './composants/mise-en-page/ModalProfil'
@@ -83,6 +84,7 @@ export default function App() {
     () => restaurerSessionPocketBase(INSTANCE_SIEGE.id)?.role === 'Super Admin',
   )
   const [donnees, setDonnees] = useState<DonneesSiteReunions>(DONNEES_INITIALES)
+  const [horsLigne, setHorsLigne] = useState<boolean>(() => !navigator.onLine)
   const alerteAfficheeRef = useRef<string | null>(null)
 
   const permissions = useMemo(
@@ -108,6 +110,20 @@ export default function App() {
     const res = await chargerDonneesSite(siteActifId)
     setDonnees(res)
   }, [session, siteActifId])
+
+  useEffect(() => {
+    const passerHorsLigne = () => setHorsLigne(true)
+    const passerEnLigne = () => {
+      setHorsLigne(false)
+      void rafraichirDonnees()
+    }
+    window.addEventListener('offline', passerHorsLigne)
+    window.addEventListener('online', passerEnLigne)
+    return () => {
+      window.removeEventListener('offline', passerHorsLigne)
+      window.removeEventListener('online', passerEnLigne)
+    }
+  }, [rafraichirDonnees])
 
   useEffect(() => {
     if (!session) return
@@ -238,7 +254,14 @@ export default function App() {
           onToggleMenuMobile={() => setMenuMobileOuvert((v) => !v)}
         />
 
+        {horsLigne && (
+          <div className="bg-[#B82F29] px-4 py-2 text-center text-xs font-semibold text-white">
+            Connexion réseau perdue — reconnexion automatique dès le retour du Wi-Fi / 4G...
+          </div>
+        )}
+
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">
+          <ErrorBoundary>
           <Suspense
             fallback={
               <div className="rounded-xl border border-[#D3D8E0] bg-white p-8 text-center text-sm text-[#5D6F8F]">
@@ -330,6 +353,7 @@ export default function App() {
               <VueAdminSites sites={sites} audits={donnees.audits} onAjouterSite={ajouterSite} />
             )}
           </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
       {profilOuvert && (

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "deploy": "powershell -ExecutionPolicy Bypass -File ./deployer-dell.ps1",
     "lint": "oxlint",
+    "test": "vitest run",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "oxlint": "^1.94.0",
     "typescript": "~5.7.2",
-    "vite": "^6.1.0"
+    "vite": "^6.1.0",
+    "vitest": "^5.1.2"
   }
 }
