@@ -152,7 +152,8 @@ export function VueReunions({
   const [actionsExtraites, setActionsExtraites] = useState<ActionExtraite[]>([])
   const [notesImporteesIds, setNotesImporteesIds] = useState<string[]>([])
 
-  // Émargement croisé avec les congés validés
+  // Émargement par équipe (Chef d'équipe) croisé avec les congés validés
+  const [equipeChefId, setEquipeChefId] = useState<string>('')
   const [absentsManuels, setAbsentsManuels] = useState<Record<string, boolean>>({})
 
   // Historique : recherche & filtre format
@@ -163,6 +164,27 @@ export function VueReunions({
 
   const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])
   const notesActives = useMemo(() => notes.filter((n) => !n.archivee), [notes])
+
+  /** Chefs d'équipe / Managers ayant au moins un collaborateur rattaché sur ce site */
+  const chefsDEquipe = useMemo(() => {
+    const ids = new Set<string>()
+    for (const c of actifs) {
+      if (c.chefEquipeId) ids.add(c.chefEquipeId)
+      if (c.managerId) ids.add(c.managerId)
+    }
+    return actifs.filter((c) => ids.has(c.id))
+  }, [actifs])
+
+  /** Collaborateurs du périmètre choisi (Tout le site ou uniquement l'équipe d'un chef) */
+  const actifsPerimetre = useMemo(() => {
+    if (!equipeChefId) return actifs
+    return actifs.filter(
+      (c) =>
+        c.id === equipeChefId ||
+        c.chefEquipeId === equipeChefId ||
+        c.managerId === equipeChefId,
+    )
+  }, [actifs, equipeChefId])
 
   const absentsCongesDate = useMemo(() => {
     const set = new Set<string>()
@@ -176,15 +198,17 @@ export function VueReunions({
 
   const participantsPresents = useMemo(
     () =>
-      actifs.filter((c) => {
+      actifsPerimetre.filter((c) => {
         if (absentsManuels[c.id] !== undefined) return !absentsManuels[c.id]
         return !absentsCongesDate.has(c.id)
       }),
-    [actifs, absentsManuels, absentsCongesDate],
+    [actifsPerimetre, absentsManuels, absentsCongesDate],
   )
 
   const tauxPresence =
-    actifs.length > 0 ? Math.round((participantsPresents.length / actifs.length) * 100) : 100
+    actifsPerimetre.length > 0
+      ? Math.round((participantsPresents.length / actifsPerimetre.length) * 100)
+      : 100
 
   // Tick du chronomètre
   useEffect(() => {
@@ -609,20 +633,37 @@ export function VueReunions({
             />
           </div>
 
-          {/* Émargement intelligent croisé avec les congés */}
+          {/* Émargement intelligent par Équipe (Chef d'équipe) croisé avec les congés */}
           {actifs.length > 0 && (
             <div className="space-y-2 rounded-xl border border-[#D3D8E0] bg-[#F2F4F7]/50 p-3">
-              <div className="flex items-center justify-between text-xs font-bold text-[#223A66]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#223A66]">
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" />
-                  Émargement ({participantsPresents.length}/{actifs.length} présents · {tauxPresence}%)
+                  Émargement ({participantsPresents.length}/{actifsPerimetre.length} présents · {tauxPresence}%)
                 </span>
-                <span className="text-[11px] font-normal text-[#5D6F8F]">
-                  Croisé automatiquement avec les congés du {formaterDateFr(date)}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {chefsDEquipe.length > 0 && (
+                    <select
+                      value={equipeChefId}
+                      onChange={(e) => setEquipeChefId(e.target.value)}
+                      aria-label="Filtrer l'émargement par équipe"
+                      className="rounded-lg border border-[#D3D8E0] bg-white px-2 py-1 text-[11px] font-semibold text-[#223A66]"
+                    >
+                      <option value="">Tout le site ({actifs.length})</option>
+                      {chefsDEquipe.map((chef) => (
+                        <option key={chef.id} value={chef.id}>
+                          Équipe de {chef.nom}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <span className="text-[11px] font-normal text-[#5D6F8F]">
+                    Congés du {formaterDateFr(date)}
+                  </span>
+                </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {actifs.map((c) => {
+                {actifsPerimetre.map((c) => {
                   const enConge = absentsCongesDate.has(c.id)
                   const present =
                     absentsManuels[c.id] !== undefined ? !absentsManuels[c.id] : !enConge
