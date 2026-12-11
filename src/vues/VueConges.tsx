@@ -9,7 +9,9 @@ import {
   Clock,
   Download,
   List,
+  Pencil,
   Plus,
+  RotateCcw,
   Settings2,
   ShieldAlert,
   Trash2,
@@ -19,6 +21,7 @@ import {
 import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
 import {
+  BANDES_DEFAUT,
   estimerJoursModulationAnnuels,
   lireConfigHorairesSite,
   sauvegarderConfigHorairesSite,
@@ -197,6 +200,10 @@ export function VueConges({
   const [nouvelleBandeNom, setNouvelleBandeNom] = useState('')
   const [nouvelleBandeHoraires, setNouvelleBandeHoraires] = useState('')
   const [nouvelleBandeDemi, setNouvelleBandeDemi] = useState(false)
+  const [editionBandeId, setEditionBandeId] = useState<string | null>(null)
+  const [editBandeNom, setEditBandeNom] = useState('')
+  const [editBandeHoraires, setEditBandeHoraires] = useState('')
+  const [editBandeDemi, setEditBandeDemi] = useState(false)
 
   const [formulaireOuvert, setFormulaireOuvert] = useState(false)
   const [collaborateurId, setCollaborateurId] = useState('')
@@ -687,50 +694,142 @@ export function VueConges({
 
           {/* 2. Bandes horaires / shifts actifs sur ce site */}
           <div className="space-y-2">
-            <p className="text-xs font-bold text-[#223A66]">
-              Bandes horaires / shifts actifs sur ce site ({bandesActives.length} actifs)
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-[#223A66]">
+                Bandes horaires / shifts sur ce site ({bandesActives.length} actifs / {configSite.bandes.length})
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  majConfigSite({ ...configSite, bandes: BANDES_DEFAUT })
+                  setEditionBandeId(null)
+                  toast.info('Bandes horaires réinitialisées par défaut')
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5D6F8F] hover:text-[#223A66]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Réinitialiser
+              </button>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {configSite.bandes.map((b) => (
-                <div
-                  key={b.id}
-                  className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                    b.actif
-                      ? 'border-[#223A66]/30 bg-[#F2F4F7] text-[#223A66]'
-                      : 'border-[#D3D8E0] bg-white text-[#5D6F8F] opacity-60'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={b.actif}
-                    onChange={(e) =>
-                      majConfigSite({
-                        ...configSite,
-                        bandes: configSite.bandes.map((x) =>
-                          x.id === b.id ? { ...x, actif: e.target.checked } : x,
-                        ),
-                      })
-                    }
-                  />
-                  <span className="font-semibold">{b.nom}</span>
-                  <span className="text-[11px] text-[#5D6F8F]">{b.horaires}</span>
-                  {b.id.startsWith('shift_') && (
+              {configSite.bandes.map((b) =>
+                editionBandeId === b.id ? (
+                  <div
+                    key={b.id}
+                    className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#223A66] bg-white p-1.5 text-xs shadow-xs"
+                  >
+                    <input
+                      value={editBandeNom}
+                      onChange={(e) => setEditBandeNom(e.target.value)}
+                      placeholder="Nom"
+                      className="w-32 rounded border border-[#D3D8E0] px-2 py-1 text-xs font-semibold text-[#223A66]"
+                    />
+                    <input
+                      value={editBandeHoraires}
+                      onChange={(e) => setEditBandeHoraires(e.target.value)}
+                      placeholder="Horaires"
+                      className="w-36 rounded border border-[#D3D8E0] px-2 py-1 text-xs text-[#223A66]"
+                    />
+                    <label className="inline-flex items-center gap-1 text-[11px] text-[#223A66]">
+                      <input
+                        type="checkbox"
+                        checked={editBandeDemi}
+                        onChange={(e) => setEditBandeDemi(e.target.checked)}
+                      />
+                      ½ j
+                    </label>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (!editBandeNom.trim() || !editBandeHoraires.trim()) return
+                        majConfigSite({
+                          ...configSite,
+                          bandes: configSite.bandes.map((x) =>
+                            x.id === b.id
+                              ? {
+                                  ...x,
+                                  nom: editBandeNom.trim(),
+                                  horaires: editBandeHoraires.trim(),
+                                  estDemiJournee: editBandeDemi,
+                                }
+                              : x,
+                          ),
+                        })
+                        setEditionBandeId(null)
+                        toast.success('Bande horaire mise à jour')
+                      }}
+                      className="rounded bg-emerald-600 p-1 text-white hover:bg-emerald-700"
+                      title="Enregistrer"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditionBandeId(null)}
+                      className="rounded bg-[#F2F4F7] p-1 text-[#5D6F8F] hover:text-[#223A66]"
+                      title="Annuler"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    key={b.id}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                      b.actif
+                        ? 'border-[#223A66]/30 bg-[#F2F4F7] text-[#223A66]'
+                        : 'border-[#D3D8E0] bg-white text-[#5D6F8F] opacity-60'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={b.actif}
+                      onChange={(e) =>
+                        majConfigSite({
+                          ...configSite,
+                          bandes: configSite.bandes.map((x) =>
+                            x.id === b.id ? { ...x, actif: e.target.checked } : x,
+                          ),
+                        })
+                      }
+                    />
+                    <span className="font-semibold">{b.nom}</span>
+                    <span className="text-[11px] text-[#5D6F8F]">{b.horaires}</span>
+                    {b.estDemiJournee && (
+                      <span className="rounded bg-white px-1 text-[10px] font-bold text-[#223A66]">
+                        ½j
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditionBandeId(b.id)
+                        setEditBandeNom(b.nom)
+                        setEditBandeHoraires(b.horaires)
+                        setEditBandeDemi(b.estDemiJournee)
+                      }}
+                      className="text-[#5D6F8F] hover:text-[#223A66]"
+                      title="Modifier ce shift"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         majConfigSite({
                           ...configSite,
                           bandes: configSite.bandes.filter((x) => x.id !== b.id),
                         })
-                      }
+                        toast.info(`Shift « ${b.nom} » supprimé`)
+                      }}
                       className="text-[#5D6F8F] hover:text-[#B82F29]"
                       title="Supprimer ce shift"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                  )}
-                </div>
-              ))}
+                  </div>
+                ),
+              )}
             </div>
 
             <form onSubmit={ajouterBandeSite} className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-12">
