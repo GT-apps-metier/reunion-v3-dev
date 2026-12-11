@@ -115,14 +115,16 @@ export function VueTableauDeBord({ session, site, donnees, onNaviguer }: VueTabl
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={exporterRapportDirection}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
-            >
-              <Download className="h-4 w-4" />
-              Rapport Direction
-            </button>
+            {session.role !== 'Opérateur / Conducteur' && (
+              <button
+                type="button"
+                onClick={exporterRapportDirection}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+              >
+                <Download className="h-4 w-4" />
+                Rapport Direction
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setModeTv((v) => !v)}
