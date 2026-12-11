@@ -81,6 +81,18 @@ function decouperLignes(texte: string): string[] {
     .filter(Boolean)
 }
 
+function formaterDateFr(valeur: string): string {
+  if (!valeur) return '—'
+  const iso = valeur.slice(0, 10)
+  const [a, m, j] = iso.split('-')
+  if (a && m && j && a.length === 4) return `${j}/${m}/${a}`
+  return iso
+}
+
+function genererTitreChrono(format: FormatReunion, dateIso: string, numero: number): string {
+  return `${LIBELLES_FORMAT[format]} #${numero} — ${formaterDateFr(dateIso)}`
+}
+
 function formaterChrono(secondes: number): string {
   const negatif = secondes < 0
   const abs = Math.abs(secondes)
@@ -101,9 +113,12 @@ export function VueReunions({
 }: VueReunionsProps) {
   const [aujourdHui] = useState(() => new Date().toISOString().slice(0, 10))
   const [formulaireOuvert, setFormulaireOuvert] = useState(false)
-  const [titre, setTitre] = useState('')
   const [format, setFormat] = useState<FormatReunion>('point_15')
   const [date, setDate] = useState(aujourdHui)
+  const [titreModifieManuellement, setTitreModifieManuellement] = useState(false)
+  const [titre, setTitre] = useState(() =>
+    genererTitreChrono('point_15', new Date().toISOString().slice(0, 10), reunions.length + 1),
+  )
   const [notesEcoute, setNotesEcoute] = useState('')
   const [enEcoute, setEnEcoute] = useState(false)
 
@@ -168,6 +183,16 @@ export function VueReunions({
     setFormat(f)
     setChronoActif(false)
     setSecondesRestantes(DUREE_PAR_FORMAT[f])
+    if (!titreModifieManuellement) {
+      setTitre(genererTitreChrono(f, date, reunions.length + 1))
+    }
+  }
+
+  const changerDate = (nouvelleDate: string) => {
+    setDate(nouvelleDate)
+    if (!titreModifieManuellement) {
+      setTitre(genererTitreChrono(format, nouvelleDate, reunions.length + 1))
+    }
   }
 
   // KPIs d'animation
@@ -296,7 +321,7 @@ export function VueReunions({
 
     const texte = [
       `📋 COMPTE-RENDU — ${LIBELLES_FORMAT[r.format]} : ${r.titre}`,
-      `📅 Date : ${r.date} · 👥 Présents : ${r.participantsIds.length}`,
+      `📅 Date : ${formaterDateFr(r.date)} · 👥 Présents : ${r.participantsIds.length}`,
       '',
       ...sections.flatMap((s) => [s.titre, ...s.items.map((i) => `  • ${i}`), '']),
     ].join('\n')
@@ -350,7 +375,8 @@ export function VueReunions({
         ? `${LIBELLES_FORMAT[format]} + ${actionsExtraites.length} action(s) enregistrés`
         : `${LIBELLES_FORMAT[format]} enregistré`,
     )
-    setTitre('')
+    setTitre(genererTitreChrono(format, date, reunions.length + 2))
+    setTitreModifieManuellement(false)
     setNotesEcoute('')
     setReussites('')
     setBlocages('')
@@ -505,9 +531,12 @@ export function VueReunions({
             <input
               required
               value={titre}
-              onChange={(e) => setTitre(e.target.value)}
-              placeholder="Titre (ex. Point 15 Matin — Semaine 50)"
-              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66] md:col-span-2"
+              onChange={(e) => {
+                setTitre(e.target.value)
+                setTitreModifieManuellement(true)
+              }}
+              placeholder="Titre de la réunion..."
+              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm font-semibold text-[#223A66] md:col-span-2"
             />
             <select
               value={format}
@@ -523,7 +552,7 @@ export function VueReunions({
               type="date"
               required
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => changerDate(e.target.value)}
               className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
             />
           </div>
@@ -537,7 +566,7 @@ export function VueReunions({
                   Émargement ({participantsPresents.length}/{actifs.length} présents · {tauxPresence}%)
                 </span>
                 <span className="text-[11px] font-normal text-[#5D6F8F]">
-                  Croisé automatiquement avec les congés du {date}
+                  Croisé automatiquement avec les congés du {formaterDateFr(date)}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -680,7 +709,7 @@ export function VueReunions({
                     </span>
                     <h3 className="mt-1 text-sm font-bold text-[#223A66]">{r.titre}</h3>
                   </div>
-                  <BadgeAlerte niveau="info" libelle={r.date} compact />
+                  <BadgeAlerte niveau="info" libelle={formaterDateFr(r.date)} compact />
                 </div>
 
                 <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-[#5D6F8F]">
@@ -733,7 +762,7 @@ export function VueReunions({
                 </span>
                 <h2 className="mt-1 text-lg font-bold text-[#223A66]">{reunionSelectionnee.titre}</h2>
                 <p className="text-xs text-[#5D6F8F]">
-                  Date : {reunionSelectionnee.date} · {reunionSelectionnee.participantsIds.length} présent(s)
+                  Date : {formaterDateFr(reunionSelectionnee.date)} · {reunionSelectionnee.participantsIds.length} présent(s)
                 </p>
               </div>
               <div className="flex items-center gap-2">
