@@ -20,7 +20,13 @@ if (-not (Test-Path $PartageReseau)) {
   exit 1
 }
 
-Write-Host "2/2 Synchronisation automatique vers $PartageReseau..." -ForegroundColor Cyan
+Write-Host "2/3 Synchronisation automatique du schéma PocketBase..." -ForegroundColor Cyan
+node scripts/sync-schema-pb.mjs
+if ($LASTEXITCODE -ne 0) {
+  Write-Warning "Synchronisation schéma ignorée (vérifiez PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD dans .env)."
+}
+
+Write-Host "3/3 Synchronisation automatique vers $PartageReseau..." -ForegroundColor Cyan
 robocopy "dist" "$PartageReseau" /MIR /NFL /NDL /NJH /NJS /NC /NS
 
 if ($LASTEXITCODE -le 7) {
