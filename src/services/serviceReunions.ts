@@ -401,6 +401,23 @@ export async function rattacherCollaborateur365(
   }))
 }
 
+export async function majRattachementEquipe(
+  siteId: string,
+  id: string,
+  chefEquipeId: string | null,
+): Promise<void> {
+  if (pocketbaseActif && pb) {
+    await pb.collection('collaborateurs').update(id, {
+      chef_equipe_id: chefEquipeId ?? '',
+    })
+    return
+  }
+  sauvegarderLocal(siteId, (d) => ({
+    ...d,
+    collaborateurs: d.collaborateurs.map((c) => (c.id === id ? { ...c, chefEquipeId } : c)),
+  }))
+}
+
 export async function basculerActifCollaborateur(siteId: string, id: string, actif: boolean): Promise<void> {
   if (pocketbaseActif && pb) {
     await pb.collection('collaborateurs').update(id, { is_active: actif })

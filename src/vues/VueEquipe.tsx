@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Link2, Plus, UserCheck, UserX } from 'lucide-react'
+import { Link2, Plus, UserCheck, Users, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
 import {
   basculerActifCollaborateur,
   creerCollaborateur,
+  majRattachementEquipe,
   rattacherCollaborateur365,
 } from '../services/serviceReunions'
 import type { Collaborateur } from '../types/reunions'
@@ -17,7 +18,8 @@ interface VueEquipeProps {
 }
 
 export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: VueEquipeProps) {
-  const [onglet, setOnglet] = useState<'actifs' | 'archives' | 'organigramme'>('actifs')
+  const [onglet, setOnglet] = useState<'actifs' | 'equipes' | 'archives' | 'organigramme'>('actifs')
+  const [chefSelectionneId, setChefSelectionneId] = useState<string>('')
   const [nom, setNom] = useState('')
   const [poste, setPoste] = useState('')
   const [email, setEmail] = useState('')
@@ -87,6 +89,15 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
             }`}
           >
             Actifs ({actifs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnglet('equipes')}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+              onglet === 'equipes' ? 'bg-[#223A66] text-white' : 'text-[#223A66]'
+            }`}
+          >
+            Constituer équipes
           </button>
           <button
             type="button"
@@ -174,7 +185,116 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
         </form>
       )}
 
-      {onglet === 'organigramme' ? (
+      {/* Vue Constitution des équipes (Chef d'équipe -> membres en 1 clic) */}
+      {onglet === 'equipes' ? (
+        <div className="space-y-4">
+          {peutEditer && (
+            <div className="space-y-3 rounded-2xl border border-[#223A66]/30 bg-white p-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#223A66]">
+                  <Users className="h-4 w-4 text-[#B82F29]" />
+                  <span>Affecter des collaborateurs à un Chef d&apos;équipe</span>
+                </div>
+                <select
+                  value={chefSelectionneId}
+                  onChange={(e) => setChefSelectionneId(e.target.value)}
+                  className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-3 py-1.5 text-xs font-semibold text-[#223A66]"
+                >
+                  <option value="">Choisir un Chef d&apos;équipe / Manager...</option>
+                  {actifs.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom} — {c.poste}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {chefSelectionneId ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-[#5D6F8F]">
+                    Cliquez sur les collaborateurs pour les ajouter ou les retirer de l&apos;équipe de{' '}
+                    <strong>{actifs.find((c) => c.id === chefSelectionneId)?.nom}</strong> (enregistré en base) :
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {actifs
+                      .filter((c) => c.id !== chefSelectionneId)
+                      .map((c) => {
+                        const dansEquipe = c.chefEquipeId === chefSelectionneId
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={async () => {
+                              await majRattachementEquipe(
+                                siteId,
+                                c.id,
+                                dansEquipe ? null : chefSelectionneId,
+                              )
+                              toast.success(
+                                dansEquipe
+                                  ? `${c.nom} retiré de l'équipe`
+                                  : `${c.nom} affecté à l'équipe`,
+                              )
+                              await onRafraichir()
+                            }}
+                            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                              dansEquipe
+                                ? 'bg-[#223A66] text-white shadow-xs'
+                                : 'border border-[#D3D8E0] bg-[#F2F4F7] text-[#223A66] hover:border-[#223A66]'
+                            }`}
+                          >
+                            {dansEquipe ? '✓ ' : '+ '}
+                            {c.nom}
+                          </button>
+                        )
+                      })}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-[#5D6F8F]">
+                  Sélectionnez un Chef d&apos;équipe ci-dessus pour composer son équipe (elle apparaîtra
+                  automatiquement dans le sélecteur d&apos;émargement des Réunions &amp; CR).
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Aperçu des équipes constituées */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {actifs
+              .filter((chef) => actifs.some((m) => m.chefEquipeId === chef.id))
+              .map((chef) => {
+                const membres = actifs.filter((m) => m.chefEquipeId === chef.id)
+                return (
+                  <div
+                    key={chef.id}
+                    className="rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-[#223A66]">Équipe de {chef.nom}</p>
+                        <p className="text-[11px] text-[#5D6F8F]">{chef.poste}</p>
+                      </div>
+                      <span className="rounded-full bg-[#223A66]/10 px-2.5 py-0.5 text-xs font-bold text-[#223A66]">
+                        {membres.length} membre{membres.length > 1 ? 's' : ''}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {membres.map((m) => (
+                        <span
+                          key={m.id}
+                          className="rounded-full bg-[#F2F4F7] px-2.5 py-1 text-[11px] font-semibold text-[#223A66]"
+                        >
+                          {m.nom}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+          </div>
+        </div>
+      ) : onglet === 'organigramme' ? (
         <div className="space-y-4 rounded-2xl border border-[#D3D8E0] bg-white p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
