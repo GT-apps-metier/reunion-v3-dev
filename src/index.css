@@ -44,6 +44,63 @@
   }
 }
 
+/* Micro-animation douce à l'apparition d'une vue */
+@keyframes gtFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gt-vue-entree {
+  animation: gtFadeIn 180ms ease-out;
+}
+
+/* Mode Sombre (Écran TV Point 15 & Équipe de nuit) */
+html.dark,
+html.dark body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #1e293b !important;
+  color: #e2e8f0;
+}
+
+html.dark .bg-\[\#F2F4F7\],
+html.dark .bg-\[\#F2F4F7\]\/60,
+html.dark .bg-\[\#F2F4F7\]\/80 {
+  background-color: #0f172a !important;
+}
+
+html.dark .text-\[\#223A66\] {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-\[\#5D6F8F\] {
+  color: #94a3b8 !important;
+}
+
+html.dark .border-\[\#D3D8E0\],
+html.dark .border-\[\#D3D8E0\]\/60,
+html.dark .border-\[\#D3D8E0\]\/50 {
+  border-color: #334155 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
 @media print {
   aside,
   header,

@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { ErrorBoundary } from './composants/communs/ErrorBoundary'
+import { SqueletteVue } from './composants/communs/SqueletteVue'
+import { BarreNavigationMobile } from './composants/mise-en-page/BarreNavigationMobile'
 import { EcranConnexionSSO } from './composants/mise-en-page/EcranConnexionSSO'
 import { EnTeteSite } from './composants/mise-en-page/EnTeteSite'
 import { ModalProfil } from './composants/mise-en-page/ModalProfil'
 import { NavigationLaterale } from './composants/mise-en-page/NavigationLaterale'
+import { PaletteCommandes } from './composants/mise-en-page/PaletteCommandes'
 import { deconnecterPocketBase, restaurerSessionPocketBase } from './services/clientPocketBase'
 import { obtenirPermissionsRole } from './services/permissionsRoles'
 import {
@@ -79,7 +82,35 @@ export default function App() {
   const [siteActifId, setSiteActifId] = useState<string>(INSTANCE_SIEGE.id)
   const [ongletActif, setOngletActif] = useState<OngletNavigation>('tableau_de_bord')
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false)
+  const [paletteOuverte, setPaletteOuverte] = useState(false)
+  const [modeSombre, setModeSombre] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gt_reunions_theme') === 'dark'
+    } catch {
+      return false
+    }
+  })
   const [profilOuvert, setProfilOuvert] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', modeSombre)
+    try {
+      localStorage.setItem('gt_reunions_theme', modeSombre ? 'dark' : 'light')
+    } catch {
+      // ignore
+    }
+  }, [modeSombre])
+
+  useEffect(() => {
+    const gererCtrlK = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOuverte((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', gererCtrlK)
+    return () => window.removeEventListener('keydown', gererCtrlK)
+  }, [])
   const [estSuperAdminOrigine, setEstSuperAdminOrigine] = useState(
     () => restaurerSessionPocketBase(INSTANCE_SIEGE.id)?.role === 'Super Admin',
   )
@@ -252,6 +283,9 @@ export default function App() {
           onOuvrirProfil={() => setProfilOuvert(true)}
           onDeconnexion={gererDeconnexion}
           onToggleMenuMobile={() => setMenuMobileOuvert((v) => !v)}
+          onOuvrirPalette={() => setPaletteOuverte(true)}
+          modeSombre={modeSombre}
+          onToggleModeSombre={() => setModeSombre((v) => !v)}
         />
 
         {horsLigne && (
@@ -260,15 +294,10 @@ export default function App() {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-20 lg:p-6 lg:pb-6">
           <ErrorBoundary>
-          <Suspense
-            fallback={
-              <div className="rounded-xl border border-[#D3D8E0] bg-white p-8 text-center text-sm text-[#5D6F8F]">
-                Chargement de la vue...
-              </div>
-            }
-          >
+          <Suspense fallback={<SqueletteVue />}>
+            <div key={ongletActif} className="gt-vue-entree">
             {ongletActif === 'tableau_de_bord' && (
             <VueTableauDeBord
               session={session}
@@ -352,10 +381,27 @@ export default function App() {
             {ongletActif === 'admin_sites' && (
               <VueAdminSites sites={sites} audits={donnees.audits} onAjouterSite={ajouterSite} />
             )}
+            </div>
           </Suspense>
           </ErrorBoundary>
         </main>
       </div>
+
+      <BarreNavigationMobile
+        ongletActif={ongletActif}
+        ongletsAutorises={permissions.ongletsAutorises}
+        badges={badges}
+        onSelectionner={setOngletActif}
+        onOuvrirMenu={() => setMenuMobileOuvert(true)}
+      />
+
+      <PaletteCommandes
+        ouvert={paletteOuverte}
+        onFermer={() => setPaletteOuverte(false)}
+        ongletsAutorises={permissions.ongletsAutorises}
+        donnees={donnees}
+        onNaviguer={setOngletActif}
+      />
       {profilOuvert && (
         <ModalProfil
           session={session}

@@ -1,4 +1,4 @@
-import { Building2, LogOut, Menu } from 'lucide-react'
+import { Building2, LogOut, Menu, Moon, Search, Sun } from 'lucide-react'
 import { pocketbaseActif } from '../../services/clientPocketBase'
 import type { Site, UtilisateurSession } from '../../types/reunions'
 
@@ -11,6 +11,9 @@ interface EnTeteSiteProps {
   onOuvrirProfil: () => void
   onDeconnexion: () => void
   onToggleMenuMobile: () => void
+  onOuvrirPalette: () => void
+  modeSombre: boolean
+  onToggleModeSombre: () => void
 }
 
 /**
@@ -25,6 +28,9 @@ export function EnTeteSite({
   onOuvrirProfil,
   onDeconnexion,
   onToggleMenuMobile,
+  onOuvrirPalette,
+  modeSombre,
+  onToggleModeSombre,
 }: EnTeteSiteProps) {
   const siteCourant = sites.find((s) => s.id === siteActifId) ?? sites[0]
 
@@ -62,7 +68,30 @@ export function EnTeteSite({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={onOuvrirPalette}
+          title="Recherche rapide (Ctrl+K)"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-1.5 text-xs font-semibold text-[#5D6F8F] transition hover:border-[#223A66] hover:text-[#223A66]"
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">Rechercher...</span>
+          <kbd className="hidden rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#223A66] shadow-2xs md:inline">
+            Ctrl K
+          </kbd>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleModeSombre}
+          title={modeSombre ? 'Passer en mode clair' : 'Passer en mode sombre (TV / Nuit)'}
+          aria-label="Basculer le thème"
+          className="rounded-lg border border-[#D3D8E0] p-1.5 text-[#223A66] transition hover:bg-[#F2F4F7]"
+        >
+          {modeSombre ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+        </button>
+
         <span
           title={
             pocketbaseActif
