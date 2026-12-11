@@ -68,7 +68,7 @@ export async function chargerConfigSite(siteId: string): Promise<ConfigCompleteS
   if (!pocketbaseActif || !pb) return CONFIG_SITE_DEFAUT
   try {
     const filtre = `siteId = "${siteId.replace(/"/g, '')}"`
-    const liste = await pb.collection('site_settings').getFullList({ filter: filtre })
+    const liste = await pb.collection('parametres_site').getFullList({ filter: filtre })
     if (liste.length === 0) return CONFIG_SITE_DEFAUT
     const rec = liste[0]
     return {
@@ -99,7 +99,7 @@ export async function enregistrerConfigSite(
   if (!pocketbaseActif || !pb) return false
   try {
     const filtre = `siteId = "${siteId.replace(/"/g, '')}"`
-    const liste = await pb.collection('site_settings').getFullList({ filter: filtre })
+    const liste = await pb.collection('parametres_site').getFullList({ filter: filtre })
     const payload = {
       siteId,
       seuilAbsencePct: config.seuilAbsencePct,
@@ -108,19 +108,19 @@ export async function enregistrerConfigSite(
       fermetures: config.fermetures,
     }
     if (liste.length > 0) {
-      await pb.collection('site_settings').update(liste[0].id, payload)
+      await pb.collection('parametres_site').update(liste[0].id, payload)
     } else {
-      await pb.collection('site_settings').create(payload)
+      await pb.collection('parametres_site').create(payload)
     }
     const rec = pb.authStore.record
     void pb
-      .collection('audit_logs')
+      .collection('journal_audit')
       .create({
         siteId,
         utilisateur: String(rec?.email ?? 'Manager'),
         role: String(rec?.role ?? 'Manager de site'),
         action: 'Mise à jour config site (horaires/seuil/fermetures)',
-        cible: `site_settings:${siteId}`,
+        cible: `parametres_site:${siteId}`,
         horodatage: new Date().toISOString(),
       })
       .catch(() => {})

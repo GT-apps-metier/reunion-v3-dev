@@ -96,19 +96,19 @@ export async function chargerDonneesSite(siteId: string): Promise<DonneesSiteReu
     permRes,
     consoRes,
   ] = await Promise.all([
-    listerSure('colleagues', 'name'),
-    listerSure('meetings', '-date'),
-    listerSure('action_items', 'due_date'),
-    listerSure('pre_meeting_notes'),
-    listerSure('team_mood'),
-    listerSure('leave_requests', '-start_date'),
-    listerSure('weekly_schedules', '-week_start_date'),
-    listerSure('consumable_requests'),
+    listerSure('collaborateurs', 'name'),
+    listerSure('reunions', '-date'),
+    listerSure('actions', 'due_date'),
+    listerSure('notes_pre_reunion'),
+    listerSure('humeurs'),
+    listerSure('conges', '-start_date'),
+    listerSure('planning_hebdo', '-week_start_date'),
+    listerSure('consommables'),
   ])
 
   let audits: EntreeAudit[] = []
   try {
-    const auditsRes = await pb.collection('audit_logs').getFullList({ filter: filtre, sort: '-horodatage' })
+    const auditsRes = await pb.collection('journal_audit').getFullList({ filter: filtre, sort: '-horodatage' })
     audits = auditsRes.map((r) => ({
       id: r.id,
       siteId: String(r.siteId ?? siteId),
@@ -234,7 +234,7 @@ export async function enregistrerAudit(entree: Omit<EntreeAudit, 'id' | 'horodat
   const horodatage = new Date().toISOString()
   if (pocketbaseActif && pb) {
     try {
-      await pb.collection('audit_logs').create({ ...entree, horodatage })
+      await pb.collection('journal_audit').create({ ...entree, horodatage })
     } catch {
       // Non bloquant
     }
@@ -251,7 +251,7 @@ export async function creerReunion(
   payload: Omit<Reunion, 'id' | 'siteId' | 'created'>,
 ): Promise<Reunion> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('meetings').create({
+    const rec = await pb.collection('reunions').create({
       siteId,
       title: payload.titre,
       format: payload.format,
@@ -278,7 +278,7 @@ export async function creerAction(
   payload: Omit<ActionPilotage, 'id' | 'siteId' | 'created'>,
 ): Promise<ActionPilotage> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('action_items').create({
+    const rec = await pb.collection('actions').create({
       siteId,
       meeting_id: payload.reunionId ?? '',
       description: payload.description,
@@ -295,7 +295,7 @@ export async function creerAction(
 
 export async function majStatutAction(siteId: string, id: string, statut: StatutAction): Promise<void> {
   if (pocketbaseActif && pb) {
-    await pb.collection('action_items').update(id, { status: statut })
+    await pb.collection('actions').update(id, { status: statut })
     return
   }
   sauvegarderLocal(siteId, (d) => ({
@@ -317,7 +317,7 @@ export async function creerCollaborateur(
 ): Promise<Collaborateur> {
   const statut365 = payload.statutLicence365 ?? (payload.email ? 'en_attente_365' : 'hors_365')
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('colleagues').create({
+    const rec = await pb.collection('collaborateurs').create({
       siteId,
       name: payload.nom,
       post: payload.poste,
@@ -373,7 +373,7 @@ export async function rattacherCollaborateur365(
 ): Promise<void> {
   const horodatage = new Date().toISOString()
   if (pocketbaseActif && pb) {
-    await pb.collection('colleagues').update(id, {
+    await pb.collection('collaborateurs').update(id, {
       email: payload.email,
       statut_licence_365: 'synchronise_365',
       microsoft_object_id: payload.microsoftObjectId ?? '',
@@ -403,7 +403,7 @@ export async function rattacherCollaborateur365(
 
 export async function basculerActifCollaborateur(siteId: string, id: string, actif: boolean): Promise<void> {
   if (pocketbaseActif && pb) {
-    await pb.collection('colleagues').update(id, { is_active: actif })
+    await pb.collection('collaborateurs').update(id, { is_active: actif })
     return
   }
   sauvegarderLocal(siteId, (d) => ({
@@ -417,7 +417,7 @@ export async function creerNote(
   payload: { auteurId: string; titre: string; contenu: string; pourDateReunion: string | null },
 ): Promise<NotePreReunion> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('pre_meeting_notes').create({
+    const rec = await pb.collection('notes_pre_reunion').create({
       siteId,
       user_id: payload.auteurId,
       title: payload.titre,
@@ -440,7 +440,7 @@ export async function creerNote(
 
 export async function archiverNote(siteId: string, id: string, archivee: boolean): Promise<void> {
   if (pocketbaseActif && pb) {
-    await pb.collection('pre_meeting_notes').update(id, { is_archived: archivee })
+    await pb.collection('notes_pre_reunion').update(id, { is_archived: archivee })
     return
   }
   sauvegarderLocal(siteId, (d) => ({
@@ -454,7 +454,7 @@ export async function creerHumeur(
   payload: { auteurId: string; score: 1 | 2 | 3 | 4 | 5; commentaire: string },
 ): Promise<HumeurEquipe> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('team_mood').create({
+    const rec = await pb.collection('humeurs').create({
       siteId,
       user_id: payload.auteurId,
       mood_score: payload.score,
@@ -472,7 +472,7 @@ export async function creerConge(
   payload: Omit<DemandeConge, 'id' | 'siteId' | 'statut' | 'created'>,
 ): Promise<DemandeConge> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('leave_requests').create({
+    const rec = await pb.collection('conges').create({
       siteId,
       colleague_id: payload.collaborateurId,
       leave_type: payload.type,
@@ -499,7 +499,7 @@ export async function creerConge(
 
 export async function majStatutConge(siteId: string, id: string, statut: StatutConge): Promise<void> {
   if (pocketbaseActif && pb) {
-    await pb.collection('leave_requests').update(id, {
+    await pb.collection('conges').update(id, {
       status: statut,
       approved_at: statut === 'approved' ? new Date().toISOString() : '',
     })
@@ -509,7 +509,7 @@ export async function majStatutConge(siteId: string, id: string, statut: StatutC
       utilisateur: String(rec?.email ?? 'Manager'),
       role: (rec?.role as RoleUtilisateur) || 'Manager de site',
       action: statut === 'approved' ? 'Validation congé' : 'Refus congé',
-      cible: `leave_requests:${id}`,
+      cible: `conges:${id}`,
     })
     return
   }
@@ -540,7 +540,7 @@ export async function creerPermanence(
     fd.append('notes', payload.notes)
     if (payload.fichierPdf) fd.append('support_pdf', payload.fichierPdf)
 
-    const rec = await pb.collection('weekly_schedules').create(fd)
+    const rec = await pb.collection('planning_hebdo').create(fd)
     const pdfName = rec.support_pdf ? String(rec.support_pdf) : null
     return {
       id: rec.id,
@@ -585,7 +585,7 @@ export async function majRituelSse(
     if (payload.statutRituel) fd.append('statut_rituel', payload.statutRituel)
     if (payload.absentsIds) fd.append('absents_ids', JSON.stringify(payload.absentsIds))
     if (payload.fichierPdf) fd.append('support_pdf', payload.fichierPdf)
-    await pb.collection('weekly_schedules').update(id, fd)
+    await pb.collection('planning_hebdo').update(id, fd)
     return
   }
   sauvegarderLocal(siteId, (d) => ({
@@ -611,7 +611,7 @@ export async function creerConsommable(
   payload: { demandeurId: string | null; article: string; details: string; quantite: number },
 ): Promise<DemandeConsommable> {
   if (pocketbaseActif && pb) {
-    const rec = await pb.collection('consumable_requests').create({
+    const rec = await pb.collection('consommables').create({
       siteId,
       requested_by_colleague_id: payload.demandeurId ?? '',
       item_name: payload.article,
@@ -638,7 +638,7 @@ export async function majStatutConsommable(
   statut: StatutConsommable,
 ): Promise<void> {
   if (pocketbaseActif && pb) {
-    await pb.collection('consumable_requests').update(id, { status: statut })
+    await pb.collection('consommables').update(id, { status: statut })
     return
   }
   sauvegarderLocal(siteId, (d) => ({
@@ -648,14 +648,14 @@ export async function majStatutConsommable(
 }
 
 const COLLECTIONS_TEMPS_REEL = [
-  'colleagues',
-  'meetings',
-  'action_items',
-  'pre_meeting_notes',
-  'team_mood',
-  'leave_requests',
-  'weekly_schedules',
-  'consumable_requests',
+  'collaborateurs',
+  'reunions',
+  'actions',
+  'notes_pre_reunion',
+  'humeurs',
+  'conges',
+  'planning_hebdo',
+  'consommables',
 ] as const
 
 /**

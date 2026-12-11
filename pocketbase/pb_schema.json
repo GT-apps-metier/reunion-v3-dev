@@ -369,7 +369,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
-    "name": "colleagues",
+    "name": "collaborateurs",
     "type": "base",
     "fields": [
       {
@@ -677,7 +677,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
-    "name": "meetings",
+    "name": "reunions",
     "type": "base",
     "fields": [
       {
@@ -890,7 +890,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
-    "name": "cr_items",
+    "name": "points_cr",
     "type": "base",
     "fields": [
       {
@@ -1024,7 +1024,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
-    "name": "agenda_items",
+    "name": "ordres_du_jour",
     "type": "base",
     "fields": [
       {
@@ -1201,7 +1201,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
-    "name": "action_items",
+    "name": "actions",
     "type": "base",
     "fields": [
       {
@@ -1337,7 +1337,7 @@
     "createRule": "@request.auth.id != \"\"",
     "updateRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\")",
     "deleteRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\")",
-    "name": "pre_meeting_notes",
+    "name": "notes_pre_reunion",
     "type": "base",
     "fields": [
       {
@@ -1490,7 +1490,7 @@
     "createRule": "@request.auth.id != \"\"",
     "updateRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\")",
     "deleteRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\")",
-    "name": "team_mood",
+    "name": "humeurs",
     "type": "base",
     "fields": [
       {
@@ -1594,7 +1594,7 @@
     "createRule": "@request.auth.id != \"\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
-    "name": "consumable_requests",
+    "name": "consommables",
     "type": "base",
     "fields": [
       {
@@ -1743,7 +1743,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
-    "name": "weekly_schedules",
+    "name": "planning_hebdo",
     "type": "base",
     "fields": [
       {
@@ -1864,7 +1864,7 @@
     "createRule": "@request.auth.id != \"\"",
     "updateRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\" || @request.auth.role = \"Manager de site\"",
     "deleteRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
-    "name": "leave_requests",
+    "name": "conges",
     "type": "base",
     "fields": [
       {
@@ -2168,7 +2168,7 @@
     "createRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
     "updateRule": "@request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\"",
     "deleteRule": "@request.auth.role = \"Super Admin\"",
-    "name": "leave_balances",
+    "name": "soldes_conges",
     "type": "base",
     "fields": [
       {
@@ -2350,7 +2350,7 @@
     "createRule": "@request.auth.role = \"Super Admin\"",
     "updateRule": "@request.auth.role = \"Super Admin\"",
     "deleteRule": "@request.auth.role = \"Super Admin\"",
-    "name": "public_holidays",
+    "name": "jours_feries",
     "type": "base",
     "fields": [
       {
@@ -2426,7 +2426,7 @@
     "createRule": "@request.auth.id != \"\"",
     "updateRule": null,
     "deleteRule": null,
-    "name": "audit_logs",
+    "name": "journal_audit",
     "type": "base",
     "fields": [
       {
@@ -2547,7 +2547,7 @@
     "createRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"Opérateur / Conducteur\"",
     "deleteRule": "@request.auth.role = \"Super Admin\"",
-    "name": "site_settings",
+    "name": "parametres_site",
     "type": "base",
     "fields": [
       {
