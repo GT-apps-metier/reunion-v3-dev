@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Link2, Plus, UserCheck, Users, UserX } from 'lucide-react'
+import { Check, Link2, Pencil, Plus, UserCheck, Users, UserX, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
 import {
   basculerActifCollaborateur,
   creerCollaborateur,
   majRattachementEquipe,
+  modifierCollaborateur,
   rattacherCollaborateur365,
 } from '../services/serviceReunions'
 import type { Collaborateur } from '../types/reunions'
@@ -25,6 +26,37 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
   const [email, setEmail] = useState('')
   const [managerId, setManagerId] = useState('')
   const [chefEquipeId, setChefEquipeId] = useState('')
+
+  // Édition inline d'une fiche collaborateur (réservé peutEditer)
+  const [editionId, setEditionId] = useState<string | null>(null)
+  const [editNom, setEditNom] = useState('')
+  const [editPoste, setEditPoste] = useState('')
+  const [editEmail, setEditEmail] = useState('')
+  const [editManagerId, setEditManagerId] = useState('')
+  const [editChefId, setEditChefId] = useState('')
+
+  const ouvrirEdition = (c: Collaborateur) => {
+    setEditionId(c.id)
+    setEditNom(c.nom)
+    setEditPoste(c.poste)
+    setEditEmail(c.email ?? '')
+    setEditManagerId(c.managerId ?? '')
+    setEditChefId(c.chefEquipeId ?? '')
+  }
+
+  const sauvegarderEdition = async (id: string) => {
+    if (!editNom.trim() || !editPoste.trim()) return
+    await modifierCollaborateur(siteId, id, {
+      nom: editNom.trim(),
+      poste: editPoste.trim(),
+      email: editEmail.trim() || undefined,
+      managerId: editManagerId || null,
+      chefEquipeId: editChefId || null,
+    })
+    toast.success('Fiche collaborateur mise à jour')
+    setEditionId(null)
+    await onRafraichir()
+  }
 
   const actifs = collaborateurs.filter((c) => c.actif)
   const archives = collaborateurs.filter((c) => !c.actif)
@@ -123,60 +155,85 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
       {peutEditer && onglet === 'actifs' && (
         <form
           onSubmit={gererAjout}
-          className="space-y-3 rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
+          className="space-y-3 rounded-2xl border border-[#D3D8E0] bg-white p-4 shadow-xs"
         >
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-            <input
-              required
-              value={nom}
-              onChange={(e) => setNom(e.target.value)}
-              placeholder="Nom Prénom *"
-              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
-            />
-            <input
-              required
-              value={poste}
-              onChange={(e) => setPoste(e.target.value)}
-              placeholder="Poste * (ex. Cariste, Chef d'équipe...)"
-              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email 365 (optionnel si pas encore de licence)"
-              className="rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
-            />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-[#223A66]">
+                Nom &amp; Prénom *
+              </label>
+              <input
+                required
+                value={nom}
+                onChange={(e) => setNom(e.target.value)}
+                placeholder="Ex. Jean Dupont"
+                className="w-full rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-[#223A66]">
+                Poste / Fonction *
+              </label>
+              <input
+                required
+                value={poste}
+                onChange={(e) => setPoste(e.target.value)}
+                placeholder="Ex. Cariste, Chef d'équipe..."
+                className="w-full rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-[#223A66]">
+                Email pro 365 (optionnel)
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="prenom.nom@gt-logistics.fr"
+                className="w-full rounded-lg border border-[#D3D8E0] px-3 py-2 text-sm text-[#223A66]"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-            <select
-              value={managerId}
-              onChange={(e) => setManagerId(e.target.value)}
-              className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
-            >
-              <option value="">Manager (optionnel)...</option>
-              {actifs.map((c) => (
-                <option key={c.id} value={c.id}>
-                  Manager : {c.nom}
-                </option>
-              ))}
-            </select>
-            <select
-              value={chefEquipeId}
-              onChange={(e) => setChefEquipeId(e.target.value)}
-              className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
-            >
-              <option value="">Chef d&apos;équipe (optionnel)...</option>
-              {actifs.map((c) => (
-                <option key={c.id} value={c.id}>
-                  Chef d&apos;équipe : {c.nom}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-[#5D6F8F]">
+                Responsable N+1 (valideur congés)
+              </label>
+              <select
+                value={managerId}
+                onChange={(e) => setManagerId(e.target.value)}
+                className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
+              >
+                <option value="">Aucun (haut de hiérarchie)</option>
+                {actifs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nom} ({c.poste})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-[#5D6F8F]">
+                Chef d&apos;équipe (Point 15)
+              </label>
+              <select
+                value={chefEquipeId}
+                onChange={(e) => setChefEquipeId(e.target.value)}
+                className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-2 text-sm text-[#223A66]"
+              >
+                <option value="">Aucune équipe rattachée</option>
+                {actifs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nom} ({c.poste})
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B82F29] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8D001A]"
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#B82F29] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8D001A]"
             >
               <Plus className="h-4 w-4" />
               Intégrer le collaborateur
@@ -367,6 +424,82 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
           {listeAffichee.map((c) => {
           const manager = collaborateurs.find((x) => x.id === c.managerId)
           const chef = collaborateurs.find((x) => x.id === c.chefEquipeId)
+          const enEdition = editionId === c.id
+
+          if (enEdition && peutEditer) {
+            return (
+              <div
+                key={c.id}
+                className="space-y-2.5 rounded-xl border-2 border-[#223A66] bg-white p-4 shadow-sm"
+              >
+                <p className="text-xs font-bold text-[#223A66]">Modifier la fiche</p>
+                <input
+                  value={editNom}
+                  onChange={(e) => setEditNom(e.target.value)}
+                  placeholder="Nom Prénom"
+                  className="w-full rounded-lg border border-[#D3D8E0] px-2.5 py-1.5 text-xs font-semibold text-[#223A66]"
+                />
+                <input
+                  value={editPoste}
+                  onChange={(e) => setEditPoste(e.target.value)}
+                  placeholder="Poste"
+                  className="w-full rounded-lg border border-[#D3D8E0] px-2.5 py-1.5 text-xs text-[#223A66]"
+                />
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="Email pro"
+                  className="w-full rounded-lg border border-[#D3D8E0] px-2.5 py-1.5 text-xs text-[#223A66]"
+                />
+                <select
+                  value={editManagerId}
+                  onChange={(e) => setEditManagerId(e.target.value)}
+                  className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2 py-1.5 text-xs text-[#223A66]"
+                >
+                  <option value="">Responsable N+1 : Aucun</option>
+                  {actifs
+                    .filter((x) => x.id !== c.id)
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        N+1 : {x.nom}
+                      </option>
+                    ))}
+                </select>
+                <select
+                  value={editChefId}
+                  onChange={(e) => setEditChefId(e.target.value)}
+                  className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2 py-1.5 text-xs text-[#223A66]"
+                >
+                  <option value="">Chef d&apos;équipe : Aucun</option>
+                  {actifs
+                    .filter((x) => x.id !== c.id)
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        Équipe : {x.nom}
+                      </option>
+                    ))}
+                </select>
+                <div className="flex justify-end gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setEditionId(null)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D3D8E0] px-2.5 py-1 text-xs font-semibold text-[#5D6F8F]"
+                  >
+                    <X className="h-3.5 w-3.5" /> Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void sauvegarderEdition(c.id)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <Check className="h-3.5 w-3.5" /> Enregistrer
+                  </button>
+                </div>
+              </div>
+            )
+          }
+
           return (
             <div
               key={c.id}
@@ -380,17 +513,27 @@ export function VueEquipe({ siteId, collaborateurs, peutEditer, onRafraichir }: 
                     {c.email && <p className="text-[11px] text-[#5D6F8F]">{c.email}</p>}
                   </div>
                   {peutEditer && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await basculerActifCollaborateur(siteId, c.id, !c.actif)
-                        await onRafraichir()
-                      }}
-                      title={c.actif ? 'Désactiver' : 'Réactiver'}
-                      className="rounded-lg border border-[#D3D8E0] p-1.5 text-[#5D6F8F] hover:text-[#223A66]"
-                    >
-                      {c.actif ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => ouvrirEdition(c)}
+                        title="Modifier la fiche"
+                        className="rounded-lg border border-[#D3D8E0] p-1.5 text-[#5D6F8F] hover:text-[#223A66]"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await basculerActifCollaborateur(siteId, c.id, !c.actif)
+                          await onRafraichir()
+                        }}
+                        title={c.actif ? 'Désactiver' : 'Réactiver'}
+                        className="rounded-lg border border-[#D3D8E0] p-1.5 text-[#5D6F8F] hover:text-[#B82F29]"
+                      >
+                        {c.actif ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+                      </button>
+                    </div>
                   )}
                 </div>
 

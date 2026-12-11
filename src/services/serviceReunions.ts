@@ -401,6 +401,41 @@ export async function rattacherCollaborateur365(
   }))
 }
 
+export async function modifierCollaborateur(
+  siteId: string,
+  id: string,
+  payload: {
+    nom: string
+    poste: string
+    email?: string
+    managerId?: string | null
+    chefEquipeId?: string | null
+  },
+): Promise<void> {
+  if (pocketbaseActif && pb) {
+    await pb.collection('collaborateurs').update(id, {
+      name: payload.nom,
+      post: payload.poste,
+      email: payload.email ?? '',
+      manager_id: payload.managerId ?? '',
+      chef_equipe_id: payload.chefEquipeId ?? '',
+    })
+    const rec = pb.authStore.record
+    void enregistrerAudit({
+      siteId,
+      utilisateur: String(rec?.email ?? 'Manager'),
+      role: (rec?.role as RoleUtilisateur) || 'Manager de site',
+      action: 'Modification fiche collaborateur',
+      cible: payload.nom,
+    })
+    return
+  }
+  sauvegarderLocal(siteId, (d) => ({
+    ...d,
+    collaborateurs: d.collaborateurs.map((c) => (c.id === id ? { ...c, ...payload } : c)),
+  }))
+}
+
 export async function majRattachementEquipe(
   siteId: string,
   id: string,
