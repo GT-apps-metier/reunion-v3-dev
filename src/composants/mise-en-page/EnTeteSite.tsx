@@ -35,24 +35,24 @@ export function EnTeteSite({
   const siteCourant = sites.find((s) => s.id === siteActifId) ?? sites[0]
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#D3D8E0] bg-white px-4 shadow-xs lg:px-6">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#D3D8E0] bg-white px-3 shadow-xs sm:h-16 sm:px-4 lg:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onToggleMenuMobile}
           aria-label="Ouvrir la navigation"
-          className="rounded-lg border border-[#D3D8E0] p-2 text-[#223A66] hover:bg-[#F2F4F7] lg:hidden"
+          className="shrink-0 rounded-lg border border-[#D3D8E0] p-1.5 text-[#223A66] hover:bg-[#F2F4F7] sm:p-2 lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-[#B82F29]" />
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+          <Building2 className="h-4 w-4 shrink-0 text-[#B82F29]" />
           {peutChangerSite ? (
             <select
               value={siteActifId}
               onChange={(e) => onChangerSite(e.target.value)}
-              className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2.5 py-1.5 text-sm font-semibold text-[#223A66] focus:border-[#223A66] focus:outline-none"
+              className="w-full min-w-0 max-w-full truncate rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-2 py-1.5 text-xs font-semibold text-[#223A66] focus:border-[#223A66] focus:outline-none sm:w-auto sm:max-w-xs sm:px-2.5 sm:text-sm md:max-w-md"
             >
               {sites.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -61,7 +61,7 @@ export function EnTeteSite({
               ))}
             </select>
           ) : (
-            <span className="text-sm font-bold text-[#223A66]">
+            <span className="truncate text-xs font-bold text-[#223A66] sm:text-sm">
               {siteCourant?.nom ?? 'Site GT'}
             </span>
           )}
