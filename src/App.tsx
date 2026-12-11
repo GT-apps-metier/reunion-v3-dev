@@ -312,6 +312,8 @@ export default function App() {
               siteId={siteActifId}
               reunions={donnees.reunions}
               collaborateurs={donnees.collaborateurs}
+              notes={donnees.notes}
+              conges={donnees.conges}
               peutAnimer={permissions.peutAnimerReunion}
               onRafraichir={rafraichirDonnees}
             />
