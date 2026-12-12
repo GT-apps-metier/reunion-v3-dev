@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Building2, Plus, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { BadgeAlerte } from '../composants/communs/BadgeAlerte'
+import { ModalConfirmation } from '../composants/communs/ModalConfirmation'
 import { pb, pocketbaseActif } from '../services/clientPocketBase'
 import { PERMISSIONS_PAR_ROLE } from '../services/permissionsRoles'
 import type { Collaborateur, EntreeAudit, RoleUtilisateur, Site } from '../types/reunions'
@@ -49,6 +50,7 @@ export function VueAdminSites({
   const [uSiteId, setUSiteId] = useState(sites[0]?.id ?? 'siege-gt')
   const [uCollabId, setUCollabId] = useState('')
   const [creationEnCours, setCreationEnCours] = useState(false)
+  const [compteASupprimer, setCompteASupprimer] = useState<CompteUtilisateur | null>(null)
 
   const chargerComptes = async () => {
     if (!pocketbaseActif || !pb || !estSuperAdmin) return
@@ -125,11 +127,11 @@ export function VueAdminSites({
     }
   }
 
-  const supprimerCompte = async (c: CompteUtilisateur) => {
-    if (!pocketbaseActif || !pb) return
-    if (!window.confirm(`Supprimer le compte de ${c.email} ?`)) return
-    await pb.collection('users').delete(c.id)
-    toast.info(`Compte ${c.email} supprimé`)
+  const confirmerSuppressionCompte = async () => {
+    if (!pocketbaseActif || !pb || !compteASupprimer) return
+    await pb.collection('users').delete(compteASupprimer.id)
+    toast.info(`Compte ${compteASupprimer.email} supprimé`)
+    setCompteASupprimer(null)
     await chargerComptes()
   }
 
@@ -268,7 +270,7 @@ export function VueAdminSites({
                     </div>
                     <button
                       type="button"
-                      onClick={() => void supprimerCompte(c)}
+                      onClick={() => setCompteASupprimer(c)}
                       title="Supprimer ce compte"
                       className="rounded-lg p-1.5 text-[#5D6F8F] hover:bg-[#B82F29]/10 hover:text-[#B82F29]"
                     >
@@ -389,6 +391,19 @@ export function VueAdminSites({
           </div>
         )}
       </div>
+
+      <ModalConfirmation
+        ouvert={Boolean(compteASupprimer)}
+        titre="Supprimer le compte utilisateur"
+        message={
+          compteASupprimer
+            ? `Voulez-vous supprimer définitivement le compte GT de ${compteASupprimer.email} ?`
+            : ''
+        }
+        libelleConfirmer="Supprimer le compte"
+        onAnnuler={() => setCompteASupprimer(null)}
+        onConfirmer={confirmerSuppressionCompte}
+      />
     </div>
   )
 }

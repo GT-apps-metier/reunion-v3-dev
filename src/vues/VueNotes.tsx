@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ModalConfirmation } from '../composants/communs/ModalConfirmation'
 import {
   archiverNote,
   creerAction,
@@ -95,6 +96,7 @@ export function VueNotes({
 
   // État pour l'édition inline d'une note
   const [editionNoteId, setEditionNoteId] = useState<string | null>(null)
+  const [noteASupprimer, setNoteASupprimer] = useState<NotePreReunion | null>(null)
   const [editTitre, setEditTitre] = useState('')
   const [editContenu, setEditContenu] = useState('')
   const [editDate, setEditDate] = useState('')
@@ -477,12 +479,7 @@ export function VueNotes({
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
-                          if (!window.confirm(`Supprimer définitivement la note « ${titrePropre} » ?`)) return
-                          await supprimerNote(siteId, n.id)
-                          toast.info('Note supprimée')
-                          await onRafraichir()
-                        }}
+                        onClick={() => setNoteASupprimer(n)}
                         title="Supprimer la note"
                         className="rounded-lg p-1.5 text-[#5D6F8F] hover:bg-[#B82F29]/10 hover:text-[#B82F29]"
                       >
@@ -551,6 +548,25 @@ export function VueNotes({
           })
         )}
       </div>
+
+      <ModalConfirmation
+        ouvert={Boolean(noteASupprimer)}
+        titre="Supprimer la note"
+        message={
+          noteASupprimer
+            ? `Voulez-vous supprimer définitivement la note « ${extraireTag(noteASupprimer.titre).titrePropre} » ?`
+            : ''
+        }
+        libelleConfirmer="Supprimer"
+        onAnnuler={() => setNoteASupprimer(null)}
+        onConfirmer={async () => {
+          if (!noteASupprimer) return
+          await supprimerNote(siteId, noteASupprimer.id)
+          setNoteASupprimer(null)
+          toast.info('Note supprimée')
+          await onRafraichir()
+        }}
+      />
     </div>
   )
 }
