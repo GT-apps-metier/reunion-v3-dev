@@ -358,6 +358,7 @@ export default function App() {
               conges={donnees.conges}
               collaborateurs={donnees.collaborateurs}
               peutValider={permissions.peutValiderConges}
+              monCollaborateurId={session.collaborateurId ?? null}
               onRafraichir={rafraichirDonnees}
             />
           )}

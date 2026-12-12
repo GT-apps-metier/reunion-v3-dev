@@ -39,6 +39,7 @@ interface VueCongesProps {
   conges: DemandeConge[]
   collaborateurs: Collaborateur[]
   peutValider: boolean
+  monCollaborateurId?: string | null
   onRafraichir: () => Promise<void>
 }
 
@@ -124,6 +125,7 @@ export function VueConges({
   conges,
   collaborateurs,
   peutValider,
+  monCollaborateurId = null,
   onRafraichir,
 }: VueCongesProps) {
   const [vue, setVue] = useState<'liste' | 'calendrier'>('liste')
@@ -1444,7 +1446,9 @@ export function VueConges({
                     }
                     compact
                   />
-                  {peutValider && c.statut === 'pending' && (
+                  {peutValider &&
+                    c.statut === 'pending' &&
+                    (!monCollaborateurId || c.collaborateurId !== monCollaborateurId) && (
                     <>
                       <button
                         type="button"
