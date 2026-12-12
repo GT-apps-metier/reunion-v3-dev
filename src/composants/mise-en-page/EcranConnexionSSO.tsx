@@ -7,7 +7,6 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react'
 import {
   connecterEmailPocketBase,
@@ -113,8 +112,7 @@ export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionS
             </div>
 
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/90">
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/90">
                 Réunions &amp; Pilotage Terrain
               </span>
               <h2 className="text-2xl font-extrabold leading-snug">
