@@ -79,7 +79,9 @@ export default function App() {
   const [session, setSession] = useState<UtilisateurSession | null>(() =>
     restaurerSessionPocketBase(INSTANCE_SIEGE.id),
   )
-  const [siteActifId, setSiteActifId] = useState<string>(INSTANCE_SIEGE.id)
+  const [siteActifId, setSiteActifId] = useState<string>(
+    () => restaurerSessionPocketBase(INSTANCE_SIEGE.id)?.siteId || INSTANCE_SIEGE.id,
+  )
   const [ongletActif, setOngletActif] = useState<OngletNavigation>('tableau_de_bord')
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false)
   const [paletteOuverte, setPaletteOuverte] = useState(false)
@@ -123,9 +125,15 @@ export default function App() {
     [session],
   )
 
+  // Verrouillage strict : un utilisateur non multi-sites reste TOUJOURS cloisonné sur son propre siteId
+  const siteEffectifId =
+    session && permissions && !permissions.peutVoirToutesFiliales && session.siteId
+      ? session.siteId
+      : siteActifId
+
   const siteCourant = useMemo(
-    () => sites.find((s) => s.id === siteActifId) ?? sites[0] ?? INSTANCE_SIEGE,
-    [sites, siteActifId],
+    () => sites.find((s) => s.id === siteEffectifId) ?? sites[0] ?? INSTANCE_SIEGE,
+    [sites, siteEffectifId],
   )
 
   const ajouterSite = (nouveauSite: Site) => {
@@ -138,9 +146,9 @@ export default function App() {
 
   const rafraichirDonnees = useCallback(async () => {
     if (!session) return
-    const res = await chargerDonneesSite(siteActifId)
+    const res = await chargerDonneesSite(siteEffectifId)
     setDonnees(res)
-  }, [session, siteActifId])
+  }, [session, siteEffectifId])
 
   useEffect(() => {
     const passerHorsLigne = () => setHorsLigne(true)
@@ -159,20 +167,20 @@ export default function App() {
   useEffect(() => {
     if (!session) return
     let actif = true
-    void chargerDonneesSite(siteActifId).then((res) => {
+    void chargerDonneesSite(siteEffectifId).then((res) => {
       if (actif) setDonnees(res)
     })
     return () => {
       actif = false
     }
-  }, [session, siteActifId])
+  }, [session, siteEffectifId])
 
   useEffect(() => {
     if (!session) return
-    return sabonnerTempsReel(siteActifId, () => {
+    return sabonnerTempsReel(siteEffectifId, () => {
       void rafraichirDonnees()
     })
-  }, [session, siteActifId, rafraichirDonnees])
+  }, [session, siteEffectifId, rafraichirDonnees])
 
   useEffect(() => {
     if (!session || !permissions) return
