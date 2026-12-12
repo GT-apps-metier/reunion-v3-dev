@@ -490,6 +490,36 @@ export async function creerNote(
   return cree
 }
 
+export async function modifierNote(
+  siteId: string,
+  id: string,
+  payload: { titre: string; contenu: string; pourDateReunion: string | null },
+): Promise<void> {
+  if (pocketbaseActif && pb) {
+    await pb.collection('notes_pre_reunion').update(id, {
+      title: payload.titre,
+      content: payload.contenu,
+      for_meeting_date: payload.pourDateReunion ?? '',
+    })
+    return
+  }
+  sauvegarderLocal(siteId, (d) => ({
+    ...d,
+    notes: d.notes.map((n) => (n.id === id ? { ...n, ...payload } : n)),
+  }))
+}
+
+export async function supprimerNote(siteId: string, id: string): Promise<void> {
+  if (pocketbaseActif && pb) {
+    await pb.collection('notes_pre_reunion').delete(id)
+    return
+  }
+  sauvegarderLocal(siteId, (d) => ({
+    ...d,
+    notes: d.notes.filter((n) => n.id !== id),
+  }))
+}
+
 export async function archiverNote(siteId: string, id: string, archivee: boolean): Promise<void> {
   if (pocketbaseActif && pb) {
     await pb.collection('notes_pre_reunion').update(id, { is_archived: archivee })

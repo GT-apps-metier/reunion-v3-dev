@@ -3,14 +3,23 @@ import {
   Archive,
   ArrowRightCircle,
   Calendar,
+  Check,
   ClipboardCopy,
+  Pencil,
   Plus,
   Search,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { archiverNote, creerAction, creerNote } from '../services/serviceReunions'
+import {
+  archiverNote,
+  creerAction,
+  creerNote,
+  modifierNote,
+  supprimerNote,
+} from '../services/serviceReunions'
 import type {
   ActionPilotage,
   Collaborateur,
@@ -83,6 +92,31 @@ export function VueNotes({
   const [noteConversionId, setNoteConversionId] = useState<string | null>(null)
   const [convRespId, setConvRespId] = useState('')
   const [convPriorite, setConvPriorite] = useState<PrioriteAction>('normale')
+
+  // État pour l'édition inline d'une note
+  const [editionNoteId, setEditionNoteId] = useState<string | null>(null)
+  const [editTitre, setEditTitre] = useState('')
+  const [editContenu, setEditContenu] = useState('')
+  const [editDate, setEditDate] = useState('')
+
+  const ouvrirEditionNote = (n: NotePreReunion) => {
+    setEditionNoteId(n.id)
+    setEditTitre(n.titre)
+    setEditContenu(n.contenu ?? '')
+    setEditDate(n.pourDateReunion ? n.pourDateReunion.slice(0, 10) : '')
+  }
+
+  const sauvegarderEditionNote = async (id: string) => {
+    if (!editTitre.trim()) return
+    await modifierNote(siteId, id, {
+      titre: editTitre.trim(),
+      contenu: editContenu.trim(),
+      pourDateReunion: editDate || null,
+    })
+    toast.success('Note mise à jour')
+    setEditionNoteId(null)
+    await onRafraichir()
+  }
 
   const actifs = useMemo(() => collaborateurs.filter((c) => c.actif), [collaborateurs])
   const nbActives = useMemo(() => notes.filter((n) => !n.archivee).length, [notes])
@@ -334,6 +368,55 @@ export function VueNotes({
           visibles.map((n) => {
             const { tag, titrePropre } = extraireTag(n.titre)
             const enConversion = noteConversionId === n.id
+            const enEdition = editionNoteId === n.id
+
+            if (enEdition) {
+              return (
+                <div
+                  key={n.id}
+                  className="space-y-2.5 rounded-xl border-2 border-[#223A66] bg-white p-4 shadow-sm"
+                >
+                  <p className="text-xs font-bold text-[#223A66]">Modifier la note</p>
+                  <input
+                    value={editTitre}
+                    onChange={(e) => setEditTitre(e.target.value)}
+                    placeholder="Titre de la note"
+                    className="w-full rounded-lg border border-[#D3D8E0] px-2.5 py-1.5 text-xs font-semibold text-[#223A66]"
+                  />
+                  <textarea
+                    rows={3}
+                    value={editContenu}
+                    onChange={(e) => setEditContenu(e.target.value)}
+                    placeholder="Détails..."
+                    className="w-full rounded-lg border border-[#D3D8E0] p-2 text-xs text-[#223A66]"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input
+                      type="date"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="rounded-md border border-[#D3D8E0] px-2 py-1 text-xs text-[#223A66]"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditionNoteId(null)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#D3D8E0] px-2.5 py-1 text-xs font-semibold text-[#5D6F8F]"
+                      >
+                        <X className="h-3.5 w-3.5" /> Annuler
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void sauvegarderEditionNote(n.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                      >
+                        <Check className="h-3.5 w-3.5" /> Enregistrer
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )
+            }
 
             return (
               <div
@@ -374,6 +457,14 @@ export function VueNotes({
                       )}
                       <button
                         type="button"
+                        onClick={() => ouvrirEditionNote(n)}
+                        title="Modifier la note"
+                        className="rounded-lg p-1.5 text-[#5D6F8F] hover:bg-[#F2F4F7] hover:text-[#223A66]"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={async () => {
                           await archiverNote(siteId, n.id, !n.archivee)
                           toast.success(n.archivee ? 'Note restaurée' : 'Note archivée')
@@ -383,6 +474,19 @@ export function VueNotes({
                         className="rounded-lg p-1.5 text-[#5D6F8F] hover:bg-[#F2F4F7] hover:text-[#223A66]"
                       >
                         <Archive className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`Supprimer définitivement la note « ${titrePropre} » ?`)) return
+                          await supprimerNote(siteId, n.id)
+                          toast.info('Note supprimée')
+                          await onRafraichir()
+                        }}
+                        title="Supprimer la note"
+                        className="rounded-lg p-1.5 text-[#5D6F8F] hover:bg-[#B82F29]/10 hover:text-[#B82F29]"
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
