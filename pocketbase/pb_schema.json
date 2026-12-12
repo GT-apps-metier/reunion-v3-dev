@@ -1335,8 +1335,8 @@
     "listRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
     "viewRule": "@request.auth.id != \"\" && (siteId = @request.auth.siteId || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Direction Siège\")",
     "createRule": "@request.auth.id != \"\"",
-    "updateRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\")",
-    "deleteRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\")",
+    "updateRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\" || @request.auth.role = \"Chef d'équipe\")",
+    "deleteRule": "@request.auth.id != \"\" && (user_id = @request.auth.id || @request.auth.role = \"Super Admin\" || @request.auth.role = \"Manager de site\" || @request.auth.role = \"Chef d'équipe\")",
     "name": "notes_pre_reunion",
     "type": "base",
     "fields": [
