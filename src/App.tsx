@@ -116,7 +116,7 @@ export default function App() {
   )
   const [donnees, setDonnees] = useState<DonneesSiteReunions>(DONNEES_INITIALES)
   const [horsLigne, setHorsLigne] = useState<boolean>(() => !navigator.onLine)
-  const alerteAfficheeRef = useRef<string | null>(null)
+  const alertesAfficheesRef = useRef<Set<string>>(new Set())
 
   const permissions = useMemo(
     () => (session ? obtenirPermissionsRole(session.role) : null),
@@ -177,7 +177,7 @@ export default function App() {
   useEffect(() => {
     if (!session || !permissions) return
     const cleAlerte = `${session.email}_${siteActifId}`
-    if (alerteAfficheeRef.current === cleAlerte) return
+    if (alertesAfficheesRef.current.has(cleAlerte)) return
     if (donnees.actions.length === 0 && donnees.conges.length === 0) return
 
     const aujourdHui = new Date().toISOString().slice(0, 10)
@@ -193,7 +193,7 @@ export default function App() {
       : 0
 
     if (actionsEnRetard === 0 && congesAValider === 0) return
-    alerteAfficheeRef.current = cleAlerte
+    alertesAfficheesRef.current.add(cleAlerte)
 
     if (actionsEnRetard > 0) {
       toast.warning(`${actionsEnRetard} action(s) en retard à relancer`, {
