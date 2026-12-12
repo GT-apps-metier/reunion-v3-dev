@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import {
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -25,7 +24,7 @@ interface EcranConnexionSSOProps {
  * Aucune mention technique exposée aux utilisateurs métier.
  */
 export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionSSOProps) {
-  const [siteId, setSiteId] = useState(sites[0]?.id ?? 'site-principal')
+  const siteId = sites[0]?.id ?? 'siege-gt'
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [voirMotDePasse, setVoirMotDePasse] = useState(false)
@@ -150,7 +149,7 @@ export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionS
           <div className="mb-6">
             <h2 className="text-xl font-extrabold text-[#223A66]">Connexion à votre espace</h2>
             <p className="mt-1 text-xs text-[#5D6F8F]">
-              Sélectionnez votre établissement puis identifiez-vous avec votre compte GT.
+              Identifiez-vous avec votre compte GT pour accéder directement à votre établissement.
             </p>
           </div>
 
@@ -161,25 +160,6 @@ export function EcranConnexionSSO({ sites, onConnexionReussie }: EcranConnexionS
           )}
 
           <div className="space-y-4">
-            {/* Sélecteur d'établissement */}
-            <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#223A66]">
-                <Building2 className="h-3.5 w-3.5 text-[#B82F29]" />
-                Site d&apos;exploitation
-              </label>
-              <select
-                value={siteId}
-                onChange={(e) => setSiteId(e.target.value)}
-                className="w-full rounded-xl border border-[#D3D8E0] bg-[#F2F4F7] px-3.5 py-2.5 text-sm font-semibold text-[#223A66] transition focus:border-[#223A66] focus:bg-white focus:outline-none"
-              >
-                {sites.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nom} ({s.filiale})
-                  </option>
-                ))}
-              </select>
-            </div>
-
             {/* Bouton SSO Microsoft */}
             <button
               type="button"
