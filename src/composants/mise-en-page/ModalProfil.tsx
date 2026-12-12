@@ -80,7 +80,9 @@ export function ModalProfil({
                 Niveau hiérarchique
               </p>
               <p className="mt-1 text-sm font-bold text-[#223A66]">{session.role}</p>
-              <p className="text-[11px] text-[#5D6F8F]">Auth : {session.fournisseurSSO}</p>
+              <p className="text-[11px] text-[#5D6F8F]">
+                Auth : {session.fournisseurSSO === 'PocketBase' ? 'Compte GT' : session.fournisseurSSO}
+              </p>
             </div>
           </div>
 
@@ -90,20 +92,26 @@ export function ModalProfil({
               <UserCircle2 className="h-4 w-4 text-[#5D6F8F]" />
               Ma fiche collaborateur (Organigramme &amp; Congés)
             </label>
-            <select
-              value={session.collaborateurId ?? ''}
-              onChange={(e) => onLierCollaborateur(e.target.value || null)}
-              className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-3 py-2 text-sm text-[#223A66]"
-            >
-              <option value="">Non liée</option>
-              {collaborateurs
-                .filter((c) => c.actif)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nom} — {c.poste}
-                  </option>
-                ))}
-            </select>
+            {peutSimulerRole ? (
+              <select
+                value={session.collaborateurId ?? ''}
+                onChange={(e) => onLierCollaborateur(e.target.value || null)}
+                className="w-full rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-3 py-2 text-sm text-[#223A66]"
+              >
+                <option value="">Non liée</option>
+                {collaborateurs
+                  .filter((c) => c.actif)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom} — {c.poste}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <div className="rounded-lg border border-[#D3D8E0] bg-[#F2F4F7] px-3 py-2 text-sm font-semibold text-[#223A66]">
+                {ficheLiee ? `${ficheLiee.nom} — ${ficheLiee.poste}` : 'Gérée par votre administrateur'}
+              </div>
+            )}
             {managerN1 && (
               <p className="mt-1 text-xs text-[#5D6F8F]">
                 Manager N+1 rattaché : <strong className="text-[#223A66]">{managerN1.nom}</strong>

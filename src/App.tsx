@@ -381,7 +381,13 @@ export default function App() {
             />
           )}
             {ongletActif === 'admin_sites' && (
-              <VueAdminSites sites={sites} audits={donnees.audits} onAjouterSite={ajouterSite} />
+              <VueAdminSites
+                sites={sites}
+                audits={donnees.audits}
+                collaborateurs={donnees.collaborateurs}
+                estSuperAdmin={estSuperAdminOrigine}
+                onAjouterSite={ajouterSite}
+              />
             )}
             </div>
           </Suspense>
